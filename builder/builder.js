@@ -34,12 +34,18 @@
   function put(key, v) { (tracked[key] || []).forEach(function (el) { el.textContent = v; }); }
 
   // sliding thumb for pill groups
+  var lastIdx = {};
   function thumb(group, n, idx) {
     var t = $('.bdx-thumb', group); if (!t) return;
+    var key = group.getAttribute('data-bd'), prev = lastIdx[key];
     t.style.opacity = idx < 0 ? 0 : 1; if (idx < 0) return;
+    var E = 'cubic-bezier(.3,.8,.3,1)', fwd = prev == null || idx >= prev;
+    var lead = '.34s ' + E, lag = '.5s ' + E + ' .06s';
+    t.style.transition = 'left ' + (fwd ? lag : lead) + ', right ' + (fwd ? lead : lag) + ', opacity .2s';
     var u = '((100% - 8px - ' + (n - 1) * 2 + 'px) / ' + n + ' + 2px)';
     t.style.left = 'calc(4px + ' + idx + ' * ' + u + ')';
     t.style.right = 'calc(4px + ' + (n - 1 - idx) + ' * ' + u + ')';
+    lastIdx[key] = idx;
   }
   function markPills(group, val) {
     var pills = $$('[data-val]', group), idx = -1;
@@ -48,9 +54,16 @@
   }
   function setSwitch(sw, on) {
     if (!sw) return;
-    sw.style.justifyContent = on ? 'flex-end' : 'flex-start';
+    var k = sw.firstElementChild; if (!k) return;
+    var cs = getComputedStyle(sw), pad = (parseFloat(cs.paddingLeft) || 0) * 2;
+    var travel = Math.max(0, sw.clientWidth - pad - k.offsetWidth);
+    sw.style.justifyContent = 'flex-start';
+    sw.style.transition = 'background-color .25s, border-color .25s';
+    k.style.transition = 'transform .3s cubic-bezier(.3,.8,.3,1), background-color .25s';
+    k.style.transform = 'translateX(' + (on ? travel : 0) + 'px)';
     sw.style.background = on ? '#03636a' : 'transparent';
-    var k = sw.firstElementChild; if (k) k.style.background = on ? '#f4fbfb' : '#06343a';
+    sw.style.borderColor = on ? '#03636a' : 'rgba(6,52,58,.35)';
+    k.style.background = on ? '#f4fbfb' : '#06343a';
   }
 
 
@@ -100,14 +113,15 @@
     var chartGrp = $('[data-bd=chart]');
     ['ev', 'ev2', 'hp'].forEach(function (id) {
       var el = $('[data-bd=' + id + ']'); if (!el) return;
-      el.style.background = S[id] ? '#06343a' : 'transparent'; el.style.color = S[id] ? '#f4fbfb' : '';
+      el.style.transition = 'background-color .25s, color .25s'; el.style.background = S[id] ? '#06343a' : 'transparent'; el.style.color = S[id] ? '#f4fbfb' : '';
+      var bx = $('.bdx-load-t', el); if (bx) { bx.style.transition = 'background-color .25s, border-color .25s'; bx.style.background = S[id] ? '#03636a' : 'transparent'; bx.style.borderColor = S[id] ? '#03636a' : ''; }
       el.setAttribute('aria-pressed', S[id]);
     });
     var gate = $('[data-bd=offgrid]');
     if (gate) { setSwitch($('.bdx-sw-1,.bdx-sw', gate), c.backup); gate.style.opacity = hasB ? 1 : 0.45; gate.style.cursor = hasB ? 'pointer' : 'not-allowed'; }
     setSwitch($('.bdx-sw', $('[data-bd=lock]')), S.lockPanels);
     var b74 = $('[data-bd=show74]');
-    if (b74) { b74.style.background = S.show74 ? '#03636a' : 'transparent'; b74.style.color = S.show74 ? '#f4fbfb' : ''; }
+    if (b74) { setSwitch($('.bdx-sw', b74), S.show74); b74.style.background = S.show74 ? '#03636a' : 'transparent'; b74.style.color = S.show74 ? '#f4fbfb' : ''; }
     var pn = $('[data-bd=panels]');
     if (pn) { var num = $$('*', pn).filter(function (e) { return !e.children.length && /^\d+$/.test(e.textContent.trim()); })[0]; if (num) num.textContent = S.panels; }
     leafByText('Which way does your roof face?');
