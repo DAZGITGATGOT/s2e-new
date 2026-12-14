@@ -216,6 +216,13 @@
     setRow('Energy bought at full rate', Math.round(c.peakShare * 100) + '%');
     setRow('Payback', c.payback ? c.payback.toFixed(1) + ' yrs' : (c.cost ? '20+ yrs' : '—'));
     setRow('Power-cut backup', c.backup ? (hasP ? '~' + Math.round(c.hours) + ' hrs + solar top-up' : '~' + Math.round(c.hours) + ' hrs from full') : 'None');
+    var bkn = $('.bdx-res-bk');
+    if (bkn) {
+      var kwh = S.batt * 5;
+      bkn.textContent = !hasB ? 'Without a battery and the off-grid gateway, your home loses power when the grid does.'
+        : !c.backup ? 'Add the off-grid backup gateway to run your home from the ' + kwh + ' kWh battery in a power cut.'
+        : (hasP ? 'In a power cut your panels keep recharging the battery by day, up to its ' + kwh + ' kWh capacity. In good weather, backup can run for days, not hours.' : 'In a power cut the gateway runs your home from the ' + kwh + ' kWh battery: about ' + Math.round(c.hours) + ' hours from full.');
+    }
     setRow('System cost', c.cost ? gbp(c.cost) : '—');
     setRow('Breaks even', c.payback ? 'Year ' + Math.ceil(c.payback) : (c.cost ? '20+' : '—'));
     setRow('20-year net return', c.cost ? gbp(c.net20) : '—');
