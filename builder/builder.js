@@ -526,20 +526,22 @@
         });
         return best;
       }
-      function calcFit(g) {
-        g = g || G;
+      function calcFit(g, strict) {
+        g = g || G; var len = live && !strict;
         var d = gdim(g), out = [], counts = {}, vals = {};
         for (var j = 0; j < g.rows; j++) for (var i = 0; i < g.cols; i++) {
           var x0 = -d.w / 2 + i * (PW + GAP), y0 = -d.h / 2 + j * (PH + GAP);
           var rs = [toImg(x0, y0, g), toImg(x0 + PW, y0, g), toImg(x0 + PW, y0 + PH, g), toImg(x0, y0 + PH, g)].map(live ? regionLive : region);
-          var r0 = rs[0], rg = (r0 !== null && rs.every(function (v) { return v === r0; })) ? r0 : null;
+          var r0 = rs[0], rg;
+          if (len) { var allIn = rs.every(function (v) { return v !== null; }); rg = allIn ? regionLive(toImg(x0 + PW / 2, y0 + PH / 2, g)) : null; if (allIn && rg === null) rg = r0; }
+          else rg = (r0 !== null && rs.every(function (v) { return v === r0; })) ? r0 : null;
           out.push({ i: i, j: j, x0: x0, y0: y0, rg: rg });
           if (rg !== null) { counts[rg] = (counts[rg] || 0) + 1; vals[rg] = rg; }
         }
         var maj = null, mc = 0;
         Object.keys(counts).forEach(function (k) { if (counts[k] > mc) { mc = counts[k]; maj = vals[k]; } });
         var fit = 0;
-        out.forEach(function (p) { p.ok = maj !== null && p.rg === maj; if (p.ok) fit++; });
+        out.forEach(function (p) { p.ok = len ? p.rg !== null : (maj !== null && p.rg === maj); if (p.ok) fit++; });
         return { list: out, fit: fit, total: out.length, maj: maj };
       }
       function bearing(maj, g) {
@@ -589,7 +591,7 @@
         $('[data-rp="r-"]', ctl).disabled = G.rows <= 1; $('[data-rp="r+"]', ctl).disabled = G.rows >= 3 || G.cols * (G.rows + 1) + others_n > MAXP;
         if (live && segRects) segRects.forEach(function (rc, i) { rc.setAttribute('stroke', i === r.maj ? 'rgba(234,253,82,.95)' : 'rgba(255,255,255,.4)'); rc.setAttribute('stroke-width', i === r.maj ? 2 : 1); });
         var fe = q('fit'); fe.classList.toggle('rp-bad', r.fit < r.total);
-        fe.textContent = (blocks.length > 1 ? 'This block: ' : '') + (r.fit === r.total ? r.fit + ' of ' + r.total + ' panels sit on the roof.' : r.fit + ' of ' + r.total + ' panels sit on the roof. Move or turn the grid so the red ones land on a single roof slope.') + (blocks.length > 1 ? ' Total across all blocks: ' + T.n + ' panels.' : '');
+        fe.textContent = (blocks.length > 1 ? 'This block: ' : '') + (r.fit === r.total ? r.fit + ' of ' + r.total + ' panels sit on the roof.' : r.fit + ' of ' + r.total + ' panels sit on the roof. Move or turn the grid so the red ones land on the roof.') + (blocks.length > 1 ? ' Total across all blocks: ' + T.n + ' panels.' : '');
         q('arrow').setAttribute('transform', 'rotate(' + b + ' 52 52)');
         q('dir').textContent = N16[ai].charAt(0).toUpperCase() + N16[ai].slice(1);
         q('deg').textContent = Math.round(b) + '° (' + A16[ai] + ')';
@@ -732,7 +734,7 @@
         for (var ox = -(sg.x1 - sg.x0) / 2; ox <= (sg.x1 - sg.x0) / 2; ox += st) for (var oy = -(sg.y1 - sg.y0) / 2; oy <= (sg.y1 - sg.y0) / 2; oy += st) {
           G.x = cx + ox; G.y = cy + oy;
           for (var r = 1; r <= 3; r++) for (var c = 1; c <= 8; c++) {
-            if (r * c > cap || r * c <= top.fit) continue; G.cols = c; G.rows = r; var f = calcFit();
+            if (r * c > cap || r * c <= top.fit) continue; G.cols = c; G.rows = r; var f = calcFit(G, true);
             if (f.fit === f.total && f.maj === best) top = { fit: f.fit, c: c, r: r, x: G.x, y: G.y };
           }
         }
