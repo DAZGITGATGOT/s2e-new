@@ -53,6 +53,44 @@
     var k = sw.firstElementChild; if (k) k.style.background = on ? '#f4fbfb' : '#06343a';
   }
 
+
+  // ---- chart A (bills with and without solar)
+  function renderChart(c) {
+    var svg = $('#bd-chart svg'); if (!svg) return;
+    var Y = c.years, max = Math.max.apply(null, [1].concat(Y.map(function (y) { return y.cumBefore; })));
+    var X = function (yr) { return yr / 20 * 1000; }, YA = function (v) { return 280 - v / max * 268; };
+    var pts = function (a) { return a.map(function (q) { return X(q[0]).toFixed(1) + ',' + YA(q[1]).toFixed(1); }).join(' '); };
+    var before = [[0, 0]].concat(Y.map(function (y) { return [y.y, y.cumBefore]; }));
+    var after = [[0, 0]].concat(Y.map(function (y) { return [y.y, y.cumBefore - y.cum]; }));
+    var poly = $('polygon', svg), lines = $$('polyline', svg), vline = $$('line', svg)[0];
+    if (poly) poly.setAttribute('points', c.saving > 0 ? pts(before.concat(after.slice().reverse())) : '');
+    if (lines[0]) lines[0].setAttribute('points', pts(before));
+    if (lines[1]) lines[1].setAttribute('points', pts(after));
+    var pay = c.payback;
+    if (vline) { var px = pay ? X(pay) : -10; vline.setAttribute('x1', px); vline.setAttribute('x2', px); }
+    var pl = $('.bdx-paylab');
+    if (pl) {
+      pl.style.display = pay ? '' : 'none';
+      if (pay) { pl.style.left = (pay / 20 * 100) + '%'; var tn = $$('*', pl).filter(function (e) { return !e.children.length; })[0] || pl; tn.textContent = 'Savings cover system cost · Year ' + Math.ceil(pay); }
+    }
+    var last = Y[19], rate = S.show74 ? '7.4%' : '4%';
+    var L = [
+      { label: S.show74 ? 'Without solar at ' + rate : 'Without solar', value: gbp(last.cumBefore), y: YA(last.cumBefore) },
+      { label: S.show74 ? 'With Sun2Energy at ' + rate : 'With Sun2Energy', value: gbp(last.cumBefore - last.cum), y: YA(last.cumBefore - last.cum) }
+    ].sort(function (a, b) { return a.y - b.y; });
+    L.forEach(function (l, i) { l.p = Math.max(l.y, 18, i ? L[i - 1].p + 46 : 18); });
+    for (var i = L.length - 1; i >= 0; i--) { var lim = i === L.length - 1 ? 262 : L[i + 1].p - 46; if (L[i].p > lim) L[i].p = lim; }
+    var rows = $$('.bdx-cl2');
+    // rows are in page order: without solar, with Sun2Energy
+    var order = rows.map(function (r) { return /Without/i.test(r.textContent) ? 0 : 1; });
+    rows.forEach(function (r, ri) {
+      var want = order[ri] === 0 ? L.filter(function (l) { return /^Without/.test(l.label); })[0] : L.filter(function (l) { return /^With S/.test(l.label); })[0];
+      var leaves = $$('*', r).filter(function (e) { return !e.children.length && e.textContent.trim(); });
+      if (leaves[0]) leaves[0].textContent = want.label; if (leaves[1]) leaves[1].textContent = want.value;
+      r.style.top = want.p + 'px';
+    });
+  }
+
   function render() {
     var c = C.calc(S), hasB = S.batt > 0, hasP = S.panels > 0;
     markPills($('[data-bd=bill]'), S.bill / 12);
@@ -106,7 +144,7 @@
       var kids = $$('span,div,p', cap).filter(function (e) { return !e.children.length; });
       if (kids[0]) kids[0].textContent = cur.time; if (kids[1]) kids[1].textContent = captions[S.mode];
     }
-    renderModes(); post();
+    renderChart(c); renderModes(); post();
   }
 
   // ---- modes + auto-advance
