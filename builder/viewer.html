@@ -1,0 +1,237 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sun2Energy system model</title>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
+    "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js"
+  },
+  "integrity": {
+    "https://unpkg.com/three@0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
+    "https://unpkg.com/three@0.184.0/build/three.core.js": "sha384-dw2ooPewaEIrAgl6oFDBmmBWCE9oW9LxRGcfwZ0hLvEprzo202wXl7vCYHRlSnOT",
+    "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js": "sha384-4rziNxOBZKQ69i+w+f89KJ55TCYquwchVbByQwmaOeIOXdOU2PLDn3kOfXHwIJC9"
+  }
+}
+</script>
+<style>
+html,body{margin:0;height:100%;overflow:hidden;background:#f4fbfb}
+three-d-stage{display:block;width:100vw;height:100vh;transition:background .8s ease}
+three-d-stage:not(:defined){visibility:hidden}
+</style>
+</head>
+<body>
+<three-d-stage name="sun2energy-system" bare background="#f4fbfb"></three-d-stage>
+<script src="three-d-stage.js"></script>
+<script type="module">
+const stage = document.querySelector('three-d-stage');
+const { THREE } = await stage.ready;
+const M = (name, color, o = {}) => Object.assign(new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0 , ...o}), { name });
+const mat = {
+  wall: M('render_wall', 0xe9e7e4),
+  roof: M('roof_slate', 0x3d3a38, { roughness: 0.9 }),
+  trim: M('trim', 0xbab6b6),
+  plinth: M('plinth', 0xd7d3d3),
+  cell: M('pv_cell', 0x1c1f26, { roughness: 0.28, metalness: 0.25 }),
+  frame: M('pv_frame', 0xc9c9c9, { roughness: 0.4, metalness: 0.3 }),
+  batt: M('battery_case', 0xf6f5f4, { roughness: 0.5 }),
+  led: M('battery_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.6 }),
+  box: M('offgrid_box', 0x03636a, { roughness: 0.55 }),
+  win: M('window_glass', 0x2b2a29, { roughness: 0.3, emissive: 0xffd39a, emissiveIntensity: 0 }),
+  door: M('door', 0x06343a),
+  pole: M('pole_timber', 0x605d5d),
+  wire: M('grid_wire', 0x201e1d),
+};
+const tex = (w, hh, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; draw(c.getContext('2d'), w, hh); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+const brickDraw = (g, w, hh) => {
+  g.fillStyle = '#d9d2c6'; g.fillRect(0, 0, w, hh);
+  const rows = 34, bh = hh / rows, bw = w / 6;
+  for (let r = 0; r < rows; r++) for (let i = -1; i < 7; i++) {
+    const x = i * bw + (r % 2 ? bw / 2 : 0), l = 52 + rnd() * 14, hue = 24 + rnd() * 10;
+    g.fillStyle = `hsl(${hue} ${22 + rnd() * 14}% ${l}%)`; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
+    g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(x + 2, r * bh + bh - 5, bw - 4, 3);
+  }
+};
+const brickMap = tex(1024, 1024, brickDraw, 3, 2);
+const brickGable = brickMap.clone(); brickGable.repeat.set(1 / 3, 1 / 2.6); brickGable.needsUpdate = true;
+const slateMap = tex(512, 512, (g, w, hh) => {
+  g.fillStyle = '#2f2d2c'; g.fillRect(0, 0, w, hh);
+  const rows = 16, th = hh / rows, tw = w / 10;
+  for (let r = 0; r < rows; r++) for (let i = -1; i < 11; i++) {
+    const x = i * tw + (r % 2 ? tw / 2 : 0), l = 24 + rnd() * 9;
+    g.fillStyle = `hsl(210 6% ${l}%)`; g.fillRect(x + 1, r * th + 1, tw - 2, th - 2);
+    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, r * th + th - 4, tw - 2, 3);
+  }
+}, 3, 1.4);
+const cellMap = tex(256, 432, (g, w, hh) => {
+  g.fillStyle = '#141a26'; g.fillRect(0, 0, w, hh);
+  const cw = w / 6, ch = hh / 10;
+  for (let x = 0; x < 6; x++) for (let y = 0; y < 10; y++) { g.fillStyle = '#1d2638'; g.fillRect(x * cw + 2, y * ch + 2, cw - 4, ch - 4); }
+  g.strokeStyle = 'rgba(190,200,215,0.35)'; g.lineWidth = 1;
+  for (let y = 0; y < 10; y++) for (let x = 0; x < 6; x++) { g.beginPath(); g.moveTo(x * cw + cw / 3, y * ch); g.lineTo(x * cw + cw / 3, y * ch + ch); g.moveTo(x * cw + 2 * cw / 3, y * ch); g.lineTo(x * cw + 2 * cw / 3, y * ch + ch); g.stroke(); }
+});
+const lawnMap = tex(512, 512, (g, w, hh) => {
+  g.fillStyle = '#7d8c6a'; g.fillRect(0, 0, w, hh);
+  for (let i = 0; i < 9000; i++) { g.fillStyle = `hsl(${80 + rnd() * 20} ${18 + rnd() * 14}% ${36 + rnd() * 20}%)`; g.fillRect(rnd() * w, rnd() * hh, 2, 2); }
+}, 6, 5);
+const paveMap = tex(256, 256, (g, w, hh) => {
+  g.fillStyle = '#8f8b86'; g.fillRect(0, 0, w, hh);
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = `hsl(30 4% ${62 + rnd() * 10}%)`; g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); }
+}, 1, 3);
+mat.wall.map = brickMap; mat.wall.color.set(0xffffff);
+mat.gable = M('brick_gable', 0xffffff, { map: brickGable });
+mat.roof.map = slateMap; mat.roof.color.set(0xffffff);
+mat.cell.map = cellMap; mat.cell.color.set(0xffffff);
+mat.plinth.map = lawnMap; mat.plinth.color.set(0xffffff); mat.plinth.roughness = 1;
+mat.pave = M('paving', 0xffffff, { map: paveMap, roughness: 0.95 });
+mat.sill = M('stone_sill', 0xe4e0da, { roughness: 0.7 });
+mat.gutter = M('gutter', 0x2a2827, { roughness: 0.5 });
+const box = (name, sx, sy, sz, m, x, y, z, parent) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.name = name; b.position.set(x, y, z); (parent || model).add(b); return b; };
+const model = new THREE.Group(); model.name = 'sun2energy_system';
+const W = 9, D = 7, H = 5.2, R = 2.6, OV = 0.4, B = 0.12;
+box('plinth', 15, 0.12, 12, mat.plinth, -0.5, 0.06, 1);
+box('house_body', W, H, D, mat.wall, 0, B + H / 2, 0);
+const tri = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, R)]);
+const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: W, bevelEnabled: false }), mat.gable);
+gable.name = 'gable'; gable.rotation.y = Math.PI / 2; gable.position.set(-W / 2, B + H, 0); model.add(gable);
+const half = D / 2 + OV, L = Math.hypot(half, R) , a = Math.atan2(R, half);
+const front = box('roof_front', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, half / 2);
+front.rotation.x = a;
+const back = box('roof_back', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, -half / 2);
+back.rotation.x = -a;
+box('ridge', W + 0.7, 0.16, 0.3, mat.trim, 0, B + H + R + 0.1, 0);
+box('chimney', 0.8, 1.6, 0.8, mat.gable, -2.6, B + H + R, -1.4);
+box('chimney_cap', 0.95, 0.12, 0.95, mat.sill, -2.6, B + H + R + 0.86, -1.4);
+box('gutter_front', W + 0.6, 0.14, 0.16, mat.gutter, 0, B + H - 0.02, D / 2 + OV - 0.05);
+box('gutter_back', W + 0.6, 0.14, 0.16, mat.gutter, 0, B + H - 0.02, -D / 2 - OV + 0.05);
+box('downpipe', 0.1, H, 0.1, mat.gutter, W / 2 - 0.15, B + H / 2, D / 2 + 0.08);
+box('path', 1.6, 0.02, 4.2, mat.pave, 0, B + 0.01, D / 2 + 2.1);
+box('doorstep', 1.5, 0.14, 0.4, mat.sill, 0, B + 0.07, D / 2 + 0.2);
+const wins = [];
+[[-3, 1.6], [3, 1.6], [-3, 3.9], [0, 3.9], [3, 3.9]].forEach(([x, y], i) => {
+  box('window_frame_' + i, 1.4, 1.5, 0.06, mat.trim, x, B + y, D / 2 + 0.02);
+  box('window_sill_' + i, 1.6, 0.1, 0.18, mat.sill, x, B + y - 0.8, D / 2 + 0.08);
+  box('window_lintel_' + i, 1.6, 0.16, 0.06, mat.sill, x, B + y + 0.83, D / 2 + 0.02);
+  wins.push(box('window_' + i, 1.2, 1.3, 0.08, mat.win, x, B + y, D / 2 + 0.03));
+});
+[[-1.6, 1.6], [1.6, 1.6], [-1.6, 3.9], [1.6, 3.9]].forEach(([z, y], i) => {
+  wins.push(box('side_window_' + i, 0.08, 1.3, 1.2, mat.win, -W / 2 - 0.03, B + y, z));
+});
+box('door', 1.1, 2.3, 0.08, mat.door, 0, B + 1.15, D / 2 + 0.03);
+const cols = [3, 4, 2, 5, 1, 6, 0, 7], panels = [];
+cols.forEach((c) => [-0.95, 0.85].forEach((z, r) => {
+  const g = new THREE.Group(); g.name = `pv_panel_c${c}_r${r}`;
+  g.position.set(-3.675 + c * 1.05, 0.12, z);
+  const f = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 1.7), mat.frame); f.name = g.name + '_frame';
+  const cell = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.045, 1.64), mat.cell); cell.name = g.name + '_cells'; cell.position.y = 0.003;
+  g.add(f, cell); front.add(g); panels.push(g);
+}));
+const batts = [0, 1, 2].map((i) => {
+  const g = new THREE.Group(); g.name = 'battery_' + i;
+  g.position.set(W / 2 + 0.16, B + 0.6, 2.2 - i * 0.85);
+  const c = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.2, 0.7), mat.batt); c.name = g.name + '_case';
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.5, 0.05), mat.led); l.name = g.name + '_led'; l.position.set(0.16, 0.2, 0);
+  g.add(c, l); model.add(g); return g;
+});
+const offgrid = new THREE.Group(); offgrid.name = 'offgrid_gateway';
+offgrid.position.set(W / 2 + 0.12, B + 2.2, -0.9);
+const ob = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.8, 0.6), mat.box); ob.name = 'offgrid_case';
+const oc = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.3), mat.batt); oc.name = 'offgrid_display'; oc.position.set(0.12, 0.2, 0);
+offgrid.add(ob, oc); model.add(offgrid);
+const POLE = new THREE.Vector3(-8, 0, 5);
+const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8, 24), mat.pole); pole.name = 'grid_pole'; pole.position.set(POLE.x, 4, POLE.z); model.add(pole);
+box('grid_crossarm', 1.6, 0.12, 0.12, mat.pole, POLE.x, 7.6, POLE.z);
+const top = new THREE.Vector3(POLE.x + 0.6, 7.6, POLE.z), attach = new THREE.Vector3(-W / 2 - 0.05, B + 4.6, 2.4);
+const mid = top.clone().lerp(attach, 0.5); mid.y -= 0.7;
+const wire = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(top, mid, attach), 32, 0.035, 8), mat.wire); wire.name = 'grid_wire'; model.add(wire);
+stage.setObject(model);
+stage._controls.target.set(-0.5, 3.6, 0.5);
+stage._camera.position.set(13, 9.5, 18.5);
+stage._controls.minDistance = 10; stage._controls.maxDistance = 40; stage._controls.maxPolarAngle = Math.PI * 0.48;
+stage._controls.update();
+
+const scene = stage._scene;
+const sunMat = new THREE.MeshBasicMaterial({ color: 0xeafd52, transparent: true, opacity: 1 });
+const sun = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 16), sunMat); sun.position.set(6, 13, 8); scene.add(sun);
+const P = (x, y, z) => new THREE.Vector3(x, y, z);
+const roofC = P(0, B + H + R / 2 + 0.35, half / 2 + 0.2);
+const path = (pts) => { const c = new THREE.CurvePath(); for (let i = 0; i < pts.length - 1; i++) c.add(new THREE.LineCurve3(pts[i], pts[i + 1])); return c; };
+const paths = {
+  sun: path([sun.position.clone(), roofC]),
+  pvHouse: path([roofC, P(0, B + H - 0.2, D / 2 + 0.4), P(0, B + 1.4, D / 2 + 0.4)]),
+  pvBatt: path([roofC, P(W / 2 + 0.3, B + H - 0.1, 2.2), P(W / 2 + 0.4, B + 1.3, 1.4)]),
+  pvGrid: path([roofC, P(-W / 2 - 0.2, B + H, 2.4), attach, top]),
+  gridHouse: path([top, attach, P(-W / 2 - 0.3, B + 1.4, 2.4)]),
+  gridBatt: path([top, attach, P(-W / 2 - 0.3, B + 0.35, D / 2 + 0.4), P(W / 2 + 0.4, B + 0.35, D / 2 + 0.4), P(W / 2 + 0.4, B + 0.6, 1.4)]),
+  battHouse: path([P(W / 2 + 0.4, B + 1.2, 1.4), P(W / 2 + 0.4, B + 1.2, D / 2 + 0.4), P(1.2, B + 1.2, D / 2 + 0.4)]),
+  gateHouse: path([P(W / 2 + 0.3, B + 2.2, -0.9), P(W / 2 + 0.4, B + 2.2, D / 2 + 0.4), P(1.2, B + 2.2, D / 2 + 0.4)]),
+};
+const dotGeo = new THREE.SphereGeometry(0.11, 16, 8);
+const flows = {};
+for (const k in paths) {
+  const len = paths[k].getLength(), n = Math.max(4, Math.round(len * 1.1));
+  const m = new THREE.MeshBasicMaterial({ color: k.startsWith('grid') ? 0x7c9799 : 0x00c97a, transparent: true, opacity: 0 });
+  const dots = Array.from({ length: n }, () => { const d = new THREE.Mesh(dotGeo, m); scene.add(d); return d; });
+  flows[k] = { curve: paths[k], dots, m, len, on: 0 };
+}
+const hemi = scene.children.find((o) => o.isHemisphereLight), key = stage._key;
+const groundShadow = scene.children.find((o) => o.isMesh && o.material && o.material.isShadowMaterial);
+const SHADOW_OP = groundShadow ? groundShadow.material.opacity : 0.18;
+const MODES = {
+  day:     { bg: '#f4fbfb', key: 2.4, hemi: 1.0, kc: 0xffffff, sun: 1, win: 0 },
+  offpeak: { bg: '#06343a', key: 0.35, hemi: 0.35, kc: 0xa9b8d6, sun: 0, win: 0.25 },
+  peak:    { bg: '#3f6f73', key: 0.9, hemi: 0.6, kc: 0xffc2a6, sun: 0, win: 1.3 },
+  outage:  { bg: '#041f22', key: 0.2, hemi: 0.25, kc: 0x8f9bb3, sun: 0, win: 1.3 },
+};
+let cfg = { panels: 10, batteries: 1, offgrid: false, mode: 'day' };
+let target = {};
+function apply(c) {
+  cfg = { ...cfg, ...c };
+  panels.forEach((p, i) => (p.visible = i < cfg.panels));
+  batts.forEach((b, i) => (b.visible = i < cfg.batteries));
+  offgrid.visible = !!cfg.offgrid;
+  const md = MODES[cfg.mode] || MODES.day, hasPV = cfg.panels > 0, hasB = cfg.batteries > 0;
+  stage.style.background = md.bg;
+  document.body.style.background = md.bg;
+  const on = {};
+  if (cfg.mode === 'day') { if (hasPV) { on.sun = 1; on.pvHouse = 1; if (hasB) on.pvBatt = 1; on.pvGrid = 1; } else on.gridHouse = 1; }
+  if (cfg.mode === 'offpeak') { if (hasB) on.gridBatt = 1; else on.gridHouse = 1; }
+  if (cfg.mode === 'peak') { if (hasB) on.battHouse = 1; else on.gridHouse = 1; }
+  const powered = cfg.mode !== 'outage' || (cfg.offgrid && hasB);
+  if (cfg.mode === 'outage' && powered) { on.battHouse = 1; on.gateHouse = 1; }
+  for (const k in flows) flows[k].target = on[k] ? 1 : 0;
+  mat.wire.color.set(cfg.mode === 'outage' ? 0xff8f85 : 0x06343a);
+  mat.led.emissiveIntensity = hasB ? (cfg.mode === 'peak' || cfg.mode === 'outage' ? 1.4 : 0.6) : 0;
+  target = { key: md.key, hemi: md.hemi, kc: new THREE.Color(md.kc), sun: md.sun, win: powered ? md.win : 0, shadow: cfg.mode === 'day' ? 1 : 0 };
+  if (cfg.mode === 'day') key.castShadow = true;
+}
+apply({});
+addEventListener('message', (e) => { if (e.data && e.data.type === 's2e-config') apply(e.data.config); });
+const p = new URLSearchParams(location.search);
+if (p.has('panels')) apply({ panels: +p.get('panels'), batteries: +(p.get('batteries') || 0), offgrid: p.get('offgrid') === '1', mode: p.get('mode') || 'day' });
+const t0 = performance.now();
+(function tick() {
+  const t = (performance.now() - t0) / 1000, k = 0.06;
+  key.intensity += (target.key - key.intensity) * k;
+  hemi.intensity += (target.hemi - hemi.intensity) * k;
+  key.color.lerp(target.kc, k);
+  sunMat.opacity += (target.sun - sunMat.opacity) * k; sun.visible = sunMat.opacity > 0.02;
+  mat.win.emissiveIntensity += (target.win - mat.win.emissiveIntensity) * k;
+  if (groundShadow) groundShadow.material.opacity += (target.shadow * SHADOW_OP - groundShadow.material.opacity) * k;
+  if (!target.shadow && key.castShadow && (!groundShadow || groundShadow.material.opacity < 0.01)) key.castShadow = false;
+  for (const f of Object.values(flows)) {
+    f.on += (f.target - f.on) * 0.08;
+    f.m.opacity = f.on;
+    const n = f.dots.length;
+    f.dots.forEach((d, i) => { d.visible = f.on > 0.02; if (d.visible) d.position.copy(f.curve.getPointAt(((t * 1.6) / f.len + i / n) % 1)); });
+  }
+  requestAnimationFrame(tick);
+})();
+parent !== window && parent.postMessage({ type: 's2e-ready' }, '*');
+</script>
+</body>
+</html>
