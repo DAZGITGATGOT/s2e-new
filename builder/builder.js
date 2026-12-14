@@ -752,6 +752,13 @@
       var API = 'https://s2e-roof-api.matt-572.workers.dev', MAPS_KEY = 'AIzaSyC71tC_JbWHImAi8qADwks66QIxpJnKW7M';
       var busy = false, mapsP = null, mapObj = null;
       var input = $('input', pform), btn = $('.bdx-pc-b', pform);
+      if (input) { /* pulse the postcode field until the visitor first clicks or taps into it */
+        var ps = document.createElement('style'); ps.textContent = '@keyframes s2ePcPulse{0%{box-shadow:0 0 0 0 rgba(3,99,106,.5)}70%{box-shadow:0 0 0 14px rgba(3,99,106,0)}100%{box-shadow:0 0 0 0 rgba(3,99,106,0)}}.s2e-pc-pulse{animation:s2ePcPulse 1.8s ease-out infinite}@media (prefers-reduced-motion:reduce){.s2e-pc-pulse{animation:none}}';
+        document.head.appendChild(ps);
+        input.classList.add('s2e-pc-pulse');
+        var stopPulse = function () { input.classList.remove('s2e-pc-pulse'); ['focus', 'pointerdown', 'input'].forEach(function (ev) { input.removeEventListener(ev, stopPulse); }); };
+        ['focus', 'pointerdown', 'input'].forEach(function (ev) { input.addEventListener(ev, stopPulse); });
+      }
       var pick = document.createElement('div'); pick.className = 'rp-pick'; pick.hidden = true;
       pick.innerHTML = '<p>Choose your address</p><div class="rp-list" role="group" aria-label="Addresses at this postcode"></div>';
       (pf || pform).insertAdjacentElement('afterend', pick);
