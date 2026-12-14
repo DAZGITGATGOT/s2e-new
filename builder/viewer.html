@@ -114,7 +114,7 @@ const mat = {
   battDark: M('battery_panel', 0x1d2326, { roughness: 0.4 }),
   led: M('battery_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.6 }),
   box: M('offgrid_box', 0x03636a, { roughness: 0.5 }),
-  win: PM('window_glass', 0xffffff, { roughness: 0.3, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.2, emissive: 0xffd39a, emissiveIntensity: 0 }),
+  win: PM('window_glass', 0xffffff, { roughness: 0.3, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.2, emissive: 0xe8a560, emissiveIntensity: 0 }),
   door: PM('door', 0x06343a, { roughness: 0.35, clearcoat: 0.6 }),
   brass: M('brass', 0xc9a24b, { roughness: 0.3, metalness: 0.7 }),
   lamp: M('lantern_glass', 0xf4e8cf, { emissive: 0xffd39a, emissiveIntensity: 0 }),
@@ -347,9 +347,9 @@ const LOOKS = {
 };
 const MODES = {
   day: null,
-  offpeak: { bg: 'linear-gradient(#031a1e 0%, #06343a 60%, #0d4a50 100%)', key: 0.35, hemi: 0.3, kc: 0xa9b8d6, kp: null, sun: 0, win: 0.5, lamp: 2 },
-  peak: { bg: 'linear-gradient(#1d3b4a 0%, #3f6f73 55%, #8c8a7e 100%)', key: 0.9, hemi: 0.5, kc: 0xffc2a6, kp: null, sun: 0, win: 1.3, lamp: 2.2 },
-  outage: { bg: 'linear-gradient(#020f11 0%, #041f22 70%, #08333a 100%)', key: 0.2, hemi: 0.22, kc: 0x8f9bb3, kp: null, sun: 0, win: 1.3, lamp: 2.2 },
+  offpeak: { bg: 'linear-gradient(#031a1e 0%, #06343a 60%, #0d4a50 100%)', key: 0.35, hemi: 0.3, kc: 0xa9b8d6, kp: null, sun: 0, win: 0.3, lamp: 2 },
+  peak: { bg: 'linear-gradient(#1d3b4a 0%, #3f6f73 55%, #8c8a7e 100%)', key: 0.9, hemi: 0.5, kc: 0xffc2a6, kp: null, sun: 0, win: 0.6, lamp: 2.2 },
+  outage: { bg: 'linear-gradient(#020f11 0%, #041f22 70%, #08333a 100%)', key: 0.2, hemi: 0.22, kc: 0x8f9bb3, kp: null, sun: 0, win: 0.55, lamp: 2.2 },
 };
 let cfg = { panels: 10, batteries: 1, offgrid: false, mode: 'day', look: 'detail' }, target = {};
 function setLook(name) {
