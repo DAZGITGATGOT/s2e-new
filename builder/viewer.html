@@ -43,7 +43,6 @@ try {
 const M = (name, color, o = {}) => Object.assign(new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o }), { name });
 const PM = (name, color, o = {}) => Object.assign(new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, metalness: 0, ...o }), { name });
 const tex = (w, hh, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; draw(c.getContext('2d'), w, hh); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
-mat.win.map = tex(8, 128, (g, w, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#b4def0'); gr.addColorStop(0.5, '#8cc4e4'); gr.addColorStop(0.5, '#5f9fcb'); gr.addColorStop(1, '#4388b8'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); }); mat.win.map.wrapS = mat.win.map.wrapT = THREE.ClampToEdgeWrapping; mat.win.map.repeat.set(1, 1); mat.win.needsUpdate = true;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 /* ---------- textures ---------- */
@@ -131,6 +130,7 @@ const mat = {
   kerb: M('kerb', 0xbdbab5, { roughness: 0.85 }),
   timber: M('fence', 0xa5885f, { roughness: 0.9 }),
 };
+mat.win.map = tex(8, 128, (g, w, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#b4def0'); gr.addColorStop(0.5, '#8cc4e4'); gr.addColorStop(0.5, '#5f9fcb'); gr.addColorStop(1, '#4388b8'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); }); mat.win.map.wrapS = mat.win.map.wrapT = THREE.ClampToEdgeWrapping; mat.win.map.repeat.set(1, 1); mat.win.needsUpdate = true;
 const box = (name, sx, sy, sz, m, x, y, z, parent) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.name = name; b.position.set(x, y, z); (parent || model).add(b); return b; };
 const model = new THREE.Group(); model.name = 'sun2energy_system';
 const W = 9, D = 7, H = 5.2, R = 2.6, OV = 0.4, B = 0.12;
