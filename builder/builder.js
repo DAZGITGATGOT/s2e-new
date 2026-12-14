@@ -358,7 +358,7 @@
   function report(e) {
     e.preventDefault();
     var c = C.calc(S), esc = function (x) { return String(x).replace(/[&<>"]/g, function (q) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[q]; }); };
-    var roof = { S: 'South', SESW: 'SE / SW', EW: 'East / West', N: 'North' }[S.roof];
+    var roof = { S: 'South', SESW: 'SE / SW', EW: 'East / West', N: 'North', MIX: 'Mixed (from your roof planner)' }[S.roof];
     var loads = [S.ev2 ? 'Two electric vehicles' : S.ev ? 'Electric vehicle' : '', S.hp ? 'Heat pump' : ''].filter(Boolean).join(', ') || 'None';
     var rows = function (a) { return a.map(function (r) { return '<tr><th>' + esc(r[0]) + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join(''); };
     var date = new Date().toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' });
@@ -386,7 +386,7 @@
       var VW = 960, VH = 480, RC = { x: 480, y: 224 }, RW = 504, RH = 290, ROT = -14;
       var cR = Math.cos(ROT * Math.PI / 180), sR = Math.sin(ROT * Math.PI / 180);
       var PW = 42, PH = 62, GAP = 3, PX_M = 36;
-      var G = { x: 470, y: 301, rot: 0, cols: 5, rows: 2, flip: false };
+      var blocks = [{ x: 470, y: 301, rot: 0, cols: 5, rows: 2, flip: false }], cur = 0, G = blocks[0];
       var found = false, confirmed = false;
       var live = false, segs = [], liveData = null, mpp = 0.05, MZ = 21, cen = { lat: 0, lng: 0 }, authBad = false;
       var el = function (n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
@@ -399,7 +399,7 @@
       // ---- styles
       var css = document.createElement('style');
       css.textContent = '.rp-wrap{position:absolute;left:0;top:0;right:0;bottom:48px;touch-action:none}.rp-wrap svg{display:block;width:100%;height:100%}.rp-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(244,251,251,.94);color:#06343a;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px -10px rgba(6,52,58,.5);pointer-events:none;white-space:nowrap;transition:opacity .3s}.rp-grid{cursor:grab}.rp-grid:focus{outline:none}.rp-grid:focus-visible .rp-ring{stroke:#eafd52;stroke-width:3}.rp-off .rp-grid{pointer-events:none;opacity:.55}.rp-ctl{display:flex;flex-direction:column;gap:14px;margin-top:6px}.rp-ctl[hidden]{display:none}.rp-found{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;background:#fff;border:1px solid rgba(6,52,58,.12)}.rp-found b{display:block;font-size:15px;color:#06343a}.rp-found small{display:block;font-size:12.5px;line-height:1.45;color:rgba(6,52,58,.7);margin-top:2px}.rp-dot{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#00c97a;box-shadow:0 0 0 4px rgba(0,201,122,.18)}.rp-step{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:15px;font-weight:800;color:#06343a;margin-top:4px}.rp-step small{flex-basis:100%;font-weight:400;font-size:13px;line-height:1.45;color:rgba(6,52,58,.7)}.rp-k{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#06343a;color:#eafd52;font-size:12px;align-items:center;justify-content:center}.rp-row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#06343a}.rp-st{display:flex;align-items:center;gap:6px}.rp-st output{min-width:44px;text-align:center;font-weight:800}.rp-st button,.rp-flip{cursor:pointer;font:inherit;color:#06343a;background:#fff;border:1px solid rgba(6,52,58,.35);transition:background-color .2s}.rp-st button{width:34px;height:34px;border-radius:50%;font-size:18px;line-height:1;padding:0}.rp-st button:hover,.rp-flip:hover{background:rgba(6,52,58,.07)}.rp-st button:disabled{opacity:.35;cursor:not-allowed}.rp-fit{font-size:13px;line-height:1.45;color:rgba(6,52,58,.78)}.rp-fit.rp-bad{color:#9a2b1f}.rp-dial{display:flex;gap:16px;align-items:center}.rp-dial svg{flex:none;width:104px;height:104px}.rp-dial p{margin:0;font-size:13.5px;line-height:1.5;color:rgba(6,52,58,.8)}.rp-dial b{color:#06343a;font-size:16px}.rp-flip{margin-top:8px;padding:7px 14px;border-radius:999px;font-size:13px}.rp-go{cursor:pointer}.rp-go[aria-disabled=true]{opacity:.4;pointer-events:none}.rp-done{font-size:13.5px;line-height:1.5;color:#03565c;font-weight:700}.rp-err{font-size:13px;color:#9a2b1f;margin-top:8px}.rp-reset{align-self:flex-start;background:none;border:0;padding:0;font:inherit;font-size:13px;color:#03565c;text-decoration:underline;cursor:pointer}';
-      css.textContent += '.rp-map{position:absolute;left:0;top:0;right:0;bottom:0;display:none;z-index:0}.rp-live .rp-map{display:block}.rp-wrap svg{position:relative;z-index:1}.rp-live svg{pointer-events:none}.rp-live .rp-grid{pointer-events:all}.rp-live-ui .rp-flip{display:none}.rp-pick{margin-top:12px}.rp-pick[hidden]{display:none}.rp-pick p{margin:0 0 8px;font-size:14px;font-weight:800;color:#06343a}.rp-list{display:flex;flex-direction:column;gap:6px;max-height:232px;overflow:auto;padding-right:4px}.rp-addr{cursor:pointer;font:inherit;font-size:14px;text-align:left;color:#06343a;background:#fff;border:1px solid rgba(6,52,58,.25);border-radius:14px;padding:10px 14px;transition:background-color .2s}.rp-addr:hover,.rp-addr:focus-visible{background:rgba(6,52,58,.07)}';
+      css.textContent += '.rp-live .rp-others{pointer-events:all}.rp-blocks{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.rp-chip{cursor:pointer;font:inherit;font-size:13px;color:#06343a;background:#fff;border:1px solid rgba(6,52,58,.3);border-radius:999px;padding:6px 12px;transition:background-color .2s}.rp-chip.on{background:#06343a;color:#eafd52;border-color:#06343a}.rp-chip:hover:not(.on){background:rgba(6,52,58,.07)}.rp-add{border-style:dashed}.rp-del{color:#9a2b1f;border-color:rgba(154,43,31,.4)}.rp-map{position:absolute;left:0;top:0;right:0;bottom:0;display:none;z-index:0}.rp-live .rp-map{display:block}.rp-wrap svg{position:relative;z-index:1}.rp-live svg{pointer-events:none}.rp-live .rp-grid{pointer-events:all}.rp-live-ui .rp-flip{display:none}.rp-pick{margin-top:12px}.rp-pick[hidden]{display:none}.rp-pick p{margin:0 0 8px;font-size:14px;font-weight:800;color:#06343a}.rp-list{display:flex;flex-direction:column;gap:6px;max-height:232px;overflow:auto;padding-right:4px}.rp-addr{cursor:pointer;font:inherit;font-size:14px;text-align:left;color:#06343a;background:#fff;border:1px solid rgba(6,52,58,.25);border-radius:14px;padding:10px 14px;transition:background-color .2s}.rp-addr:hover,.rp-addr:focus-visible{background:rgba(6,52,58,.07)}';
       document.head.appendChild(css);
 
       // ---- scene
@@ -480,6 +480,7 @@
       var knob = el('circle', { r: 11, fill: '#eafd52', stroke: '#06343a', 'stroke-width': '2.5', style: 'pointer-events:none' }, grid);
       var knobIc = el('path', { d: 'M-4.5 1.5A5 5 0 1 1 0 5M-4.5 -2.5V1.5H-.5', fill: 'none', stroke: '#06343a', 'stroke-width': '1.8', 'stroke-linecap': 'round', style: 'pointer-events:none' }, grid);
       var mapDiv = document.createElement('div'); mapDiv.className = 'rp-map'; wrap.appendChild(mapDiv);
+      var others = el('g', { class: 'rp-others' }, svg); svg.insertBefore(others, grid);
       wrap.appendChild(svg);
       var hint = document.createElement('div'); hint.className = 'rp-hint'; hint.textContent = 'Enter your postcode to try it on a roof';
       wrap.appendChild(hint);
@@ -492,6 +493,7 @@
       var ctl = document.createElement('div'); ctl.className = 'rp-ctl'; ctl.hidden = true;
       ctl.innerHTML = '<div class="rp-found"><span class="rp-dot"></span><div><b data-o="addr">12 Example Road</b><small data-o="src">Example roof.</small></div></div>' +
         '<div class="rp-step"><span class="rp-k">1</span>Place your panels<small>Drag the grid onto your roof, then turn it with the round handle until it lines up with the roof edge.</small></div>' +
+        '<div class="rp-blocks" data-o="blocks" role="group" aria-label="Panel blocks"></div>' +
         '<div class="rp-row"><span>Panels across</span><div class="rp-st"><button type="button" data-rp="c-" aria-label="Fewer panels across">−</button><output data-o="cols">5</output><button type="button" data-rp="c+" aria-label="More panels across">+</button></div></div>' +
         '<div class="rp-row"><span>Rows up the roof</span><div class="rp-st"><button type="button" data-rp="r-" aria-label="Fewer rows">−</button><output data-o="rows">2</output><button type="button" data-rp="r+" aria-label="More rows">+</button></div></div>' +
         '<div class="rp-row"><span>Turn</span><div class="rp-st"><button type="button" data-rp="t-" aria-label="Turn anticlockwise">−</button><output data-o="rot">0°</output><button type="button" data-rp="t+" aria-label="Turn clockwise">+</button></div></div>' +
@@ -507,8 +509,8 @@
       var go = $('.rp-go', ctl);
 
       // ---- geometry
-      function gdim() { return { w: G.cols * PW + (G.cols - 1) * GAP, h: G.rows * PH + (G.rows - 1) * GAP }; }
-      function toImg(lx, ly) { var r = rad(G.rot), c = Math.cos(r), s = Math.sin(r); return { x: G.x + lx * c - ly * s, y: G.y + lx * s + ly * c }; }
+      function gdim(g) { g = g || G; return { w: g.cols * PW + (g.cols - 1) * GAP, h: g.rows * PH + (g.rows - 1) * GAP }; }
+      function toImg(lx, ly, g) { g = g || G; var r = rad(g.rot), c = Math.cos(r), s = Math.sin(r); return { x: g.x + lx * c - ly * s, y: g.y + lx * s + ly * c }; }
       function region(p) {
         var dx = p.x - RC.x, dy = p.y - RC.y, lx = dx * cR + dy * sR, ly = -dx * sR + dy * cR;
         if (lx < -RW / 2 + 8 || lx > RW / 2 - 8) return null;
@@ -524,11 +526,12 @@
         });
         return best;
       }
-      function calcFit() {
-        var d = gdim(), out = [], counts = {}, vals = {};
-        for (var j = 0; j < G.rows; j++) for (var i = 0; i < G.cols; i++) {
+      function calcFit(g) {
+        g = g || G;
+        var d = gdim(g), out = [], counts = {}, vals = {};
+        for (var j = 0; j < g.rows; j++) for (var i = 0; i < g.cols; i++) {
           var x0 = -d.w / 2 + i * (PW + GAP), y0 = -d.h / 2 + j * (PH + GAP);
-          var rs = [toImg(x0, y0), toImg(x0 + PW, y0), toImg(x0 + PW, y0 + PH), toImg(x0, y0 + PH)].map(live ? regionLive : region);
+          var rs = [toImg(x0, y0, g), toImg(x0 + PW, y0, g), toImg(x0 + PW, y0 + PH, g), toImg(x0, y0 + PH, g)].map(live ? regionLive : region);
           var r0 = rs[0], rg = (r0 !== null && rs.every(function (v) { return v === r0; })) ? r0 : null;
           out.push({ i: i, j: j, x0: x0, y0: y0, rg: rg });
           if (rg !== null) { counts[rg] = (counts[rg] || 0) + 1; vals[rg] = rg; }
@@ -539,45 +542,71 @@
         out.forEach(function (p) { p.ok = maj !== null && p.rg === maj; if (p.ok) fit++; });
         return { list: out, fit: fit, total: out.length, maj: maj };
       }
-      function bearing(maj) {
+      function bearing(maj, g) {
+        g = g || G;
         if (live && maj !== null && segs[maj]) return norm(segs[maj].az);
-        return norm(180 + G.rot + (maj === 'U' ? 180 : 0) + (G.flip ? 180 : 0));
+        return norm(180 + g.rot + (maj === 'U' ? 180 : 0) + (g.flip ? 180 : 0));
       }
       function cat(b) { var d = Math.abs(((b - 180 + 540) % 360) - 180); return d <= 30 ? 'S' : d <= 75 ? 'SESW' : d <= 120 ? 'EW' : 'N'; }
       var CATN = { S: 'South-facing', SESW: 'South-east or south-west facing', EW: 'East or west facing', N: 'North-facing' };
-
-      function draw() {
-        var d = gdim(), r = calcFit();
-        grid.setAttribute('transform', 'translate(' + G.x + ' ' + G.y + ') rotate(' + G.rot + ')');
-        while (body.firstChild) body.removeChild(body.firstChild);
+      var MAXP = 16, MAXB = 4;
+      function planned(skip) { return blocks.reduce(function (n, g) { return n + (g === skip ? 0 : g.cols * g.rows); }, 0); }
+      function setCur(i) { cur = Math.max(0, Math.min(blocks.length - 1, i)); G = blocks[cur]; }
+      function totals() {
+        var n = 0, w = 0, cats = {}, infos = blocks.map(function (g) {
+          var r = calcFit(g), b = bearing(r.maj, g), c = cat(b); n += r.fit; w += r.fit * C.ROOF[c]; if (r.fit) cats[c] = 1;
+          return { r: r, b: b, c: c };
+        });
+        return { n: n, factor: n ? w / n : 1, cats: Object.keys(cats), infos: infos };
+      }
+      function paint(parent, r) {
         r.list.forEach(function (p) {
-          var pg = el('g', {}, body);
+          var pg = el('g', {}, parent);
           el('rect', { x: p.x0, y: p.y0, width: PW, height: PH, rx: 2, fill: p.ok ? '#1d2c52' : '#8a2f2b', stroke: p.ok ? '#e4edf2' : '#ffc2b8', 'stroke-width': '1.4' }, pg);
           el('path', { d: 'M' + (p.x0 + PW / 2) + ' ' + p.y0 + 'V' + (p.y0 + PH) + 'M' + p.x0 + ' ' + (p.y0 + PH / 3) + 'H' + (p.x0 + PW) + 'M' + p.x0 + ' ' + (p.y0 + 2 * PH / 3) + 'H' + (p.x0 + PW), stroke: 'rgba(255,255,255,.22)', 'stroke-width': '.8' }, pg);
+        });
+      }
+
+      function draw() {
+        var d = gdim(G), T = totals(), I = T.infos[cur], r = I.r, b = I.b, c = I.c;
+        grid.setAttribute('transform', 'translate(' + G.x + ' ' + G.y + ') rotate(' + G.rot + ')');
+        while (body.firstChild) body.removeChild(body.firstChild);
+        paint(body, r);
+        while (others.firstChild) others.removeChild(others.firstChild);
+        blocks.forEach(function (g, i) {
+          if (i === cur) return;
+          var og = el('g', { 'data-bi': i, transform: 'translate(' + g.x + ' ' + g.y + ') rotate(' + g.rot + ')', style: 'cursor:pointer' }, others), dd = gdim(g);
+          paint(og, T.infos[i].r);
+          el('rect', { x: -dd.w / 2 - 4, y: -dd.h / 2 - 4, width: dd.w + 8, height: dd.h + 8, fill: 'transparent', stroke: 'rgba(255,255,255,.75)', 'stroke-width': 1.5, 'stroke-dasharray': '5 4', rx: 4 }, og);
         });
         ring.setAttribute('x', -d.w / 2 - 5); ring.setAttribute('y', -d.h / 2 - 5); ring.setAttribute('width', d.w + 10); ring.setAttribute('height', d.h + 10);
         stem.setAttribute('x1', 0); stem.setAttribute('x2', 0); stem.setAttribute('y1', -d.h / 2 - 5); stem.setAttribute('y2', -d.h / 2 - 28);
         knobHit.setAttribute('cy', -d.h / 2 - 38); knob.setAttribute('cy', -d.h / 2 - 38); knobIc.setAttribute('transform', 'translate(0 ' + (-d.h / 2 - 38) + ')');
         // controls
-        var b = bearing(r.maj), c = cat(b), ai = Math.round(b / 22.5) % 16, rotShow = Math.round(((G.rot + 540) % 360) - 180);
+        var ai = Math.round(b / 22.5) % 16, rotShow = Math.round(((G.rot + 540) % 360) - 180), others_n = planned(G);
         q('cols').textContent = G.cols; q('rows').textContent = G.rows; q('rot').textContent = rotShow + '°';
-        var tot = G.cols * G.rows;
-        $('[data-rp="c-"]', ctl).disabled = G.cols <= 1; $('[data-rp="c+"]', ctl).disabled = G.cols >= 8 || (G.cols + 1) * G.rows > 16;
-        $('[data-rp="r-"]', ctl).disabled = G.rows <= 1; $('[data-rp="r+"]', ctl).disabled = G.rows >= 3 || G.cols * (G.rows + 1) > 16;
+        $('[data-rp="c-"]', ctl).disabled = G.cols <= 1; $('[data-rp="c+"]', ctl).disabled = G.cols >= 8 || (G.cols + 1) * G.rows + others_n > MAXP;
+        $('[data-rp="r-"]', ctl).disabled = G.rows <= 1; $('[data-rp="r+"]', ctl).disabled = G.rows >= 3 || G.cols * (G.rows + 1) + others_n > MAXP;
+        if (live && segRects) segRects.forEach(function (rc, i) { rc.setAttribute('stroke', i === r.maj ? 'rgba(234,253,82,.95)' : 'rgba(255,255,255,.4)'); rc.setAttribute('stroke-width', i === r.maj ? 2 : 1); });
         var fe = q('fit'); fe.classList.toggle('rp-bad', r.fit < r.total);
-        fe.textContent = r.fit === r.total ? r.fit + ' of ' + r.total + ' panels sit on the roof.' : r.fit + ' of ' + r.total + ' panels sit on the roof. Move or turn the grid so the red ones land on a single roof slope.';
-        if (live) segRects.forEach(function (rc, i) { rc.setAttribute('stroke', i === r.maj ? 'rgba(234,253,82,.95)' : 'rgba(255,255,255,.4)'); rc.setAttribute('stroke-width', i === r.maj ? 2 : 1); });
+        fe.textContent = (blocks.length > 1 ? 'This block: ' : '') + (r.fit === r.total ? r.fit + ' of ' + r.total + ' panels sit on the roof.' : r.fit + ' of ' + r.total + ' panels sit on the roof. Move or turn the grid so the red ones land on a single roof slope.') + (blocks.length > 1 ? ' Total across all blocks: ' + T.n + ' panels.' : '');
         q('arrow').setAttribute('transform', 'rotate(' + b + ' 52 52)');
         q('dir').textContent = N16[ai].charAt(0).toUpperCase() + N16[ai].slice(1);
         q('deg').textContent = Math.round(b) + '° (' + A16[ai] + ')';
         q('fac').textContent = 'Counts as: ' + CATN[c] + ', about ' + Math.round(C.ROOF[c] * 100) + '% of south-facing output.';
-        go.setAttribute('aria-disabled', r.fit < 1 ? 'true' : 'false');
+        var chips = blocks.map(function (g, i) { return '<button type="button" class="rp-chip' + (i === cur ? ' on' : '') + '" data-rp="sel' + i + '" aria-pressed="' + (i === cur) + '">Block ' + (i + 1) + ' · ' + T.infos[i].r.fit + '</button>'; }).join('');
+        if (blocks.length < MAXB && planned() < MAXP) chips += '<button type="button" class="rp-chip rp-add" data-rp="add">+ Add another block</button>';
+        if (blocks.length > 1) chips += '<button type="button" class="rp-chip rp-del" data-rp="rem">Remove this block</button>';
+        q('blocks').innerHTML = chips;
+        go.setAttribute('aria-disabled', T.n < 1 ? 'true' : 'false');
         if (found) {
-          var calc = C.calc(Object.assign({}, S, { panels: r.fit, roof: c }));
-          if (cap1) cap1.textContent = r.fit + ' panels · ' + (r.fit * 0.43).toFixed(1) + ' kWp';
-          if (cap2) cap2.textContent = CATN[c] + ' · about ' + Math.round(calc.gen).toLocaleString('en-GB') + ' kWh a year (estimate)';
+          C.ROOF.MIX = T.factor;
+          var calc = C.calc(Object.assign({}, S, { panels: T.n, roof: 'MIX' }));
+          var many = T.cats.length > 1;
+          if (cap1) cap1.textContent = T.n + ' panels · ' + (T.n * 0.43).toFixed(1) + ' kWp' + (blocks.length > 1 ? ' · ' + blocks.length + ' blocks' : '');
+          if (cap2) cap2.textContent = (many ? 'Mixed directions' : CATN[T.cats[0] || c]) + ' · about ' + Math.round(calc.gen).toLocaleString('en-GB') + ' kWh a year (estimate)';
         }
-        draw.last = { fit: r.fit, cat: c, bearing: b };
+        draw.last = { fit: T.n, cats: T.cats, factor: T.factor, blocks: blocks.length };
       }
 
       // ---- pointer interaction
@@ -609,13 +638,25 @@
         if (a === 'c-') G.cols--; else if (a === 'c+') G.cols++; else if (a === 'r-') G.rows--; else if (a === 'r+') G.rows++;
         else if (a === 't-') G.rot -= 1; else if (a === 't+') G.rot += 1; else if (a === 'flip') G.flip = !G.flip;
         else if (a === 'reset') { reset(); return; }
+        else if (a === 'add') { addBlock(); }
+        else if (a === 'rem') { blocks.splice(cur, 1); setCur(Math.max(0, cur - 1)); }
+        else if (a.indexOf('sel') === 0) { setCur(+a.slice(3)); }
         confirmed = false; q('done').hidden = true; draw();
       });
       go.addEventListener('click', function (e) {
         e.preventDefault(); var d = draw.last; if (!d || d.fit < 1) return;
-        S.panels = Math.min(16, d.fit); S.roof = d.cat; S.optimised = false; if (S.lockPanels) S.panelLimit = S.panels; render();
+        S.panels = Math.min(16, d.fit);
+        var many = d.cats.length > 1;
+        if (many) { C.ROOF.MIX = d.factor; S.roof = 'MIX'; } else S.roof = d.cats[0];
+        S.optimised = false; if (S.lockPanels) S.panelLimit = S.panels; render();
         confirmed = true; var dn = q('done'); dn.hidden = false;
-        dn.textContent = 'Added to your estimate: ' + S.panels + ' panels, ' + CATN[d.cat].toLowerCase() + '. Scroll down to see the figures change.';
+        dn.textContent = many
+          ? 'Added to your estimate: ' + S.panels + ' panels across ' + d.cats.length + ' roof directions, about ' + Math.round(d.factor * 100) + '% of south-facing output on average. Scroll down to see the figures change.'
+          : 'Added to your estimate: ' + S.panels + ' panels, ' + CATN[d.cats[0]].toLowerCase() + '. Scroll down to see the figures change.';
+      });
+      others.addEventListener('pointerdown', function (e) {
+        var t = e.target.closest ? e.target.closest('[data-bi]') : null; if (!t) return;
+        setCur(+t.getAttribute('data-bi')); confirmed = false; q('done').hidden = true; draw(); e.preventDefault();
       });
 
       // ---- live lookup: postcode -> addresses -> Google Solar roof data on a real satellite map (sample roof is the fallback)
@@ -679,22 +720,31 @@
           return el('rect', { x: sg.x0, y: sg.y0, width: sg.x1 - sg.x0, height: sg.y1 - sg.y0, fill: 'rgba(255,255,255,.04)', stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1, 'stroke-dasharray': '4 4' }, liveG);
         });
       }
-      function seed() {
+      function seedBlock(skip, cap) {
         G.flip = false;
-        if (!segs.length) { G.x = VW / 2; G.y = VH / 2; G.rot = 0; G.cols = 4; G.rows = 2; return; }
-        var best = 0, bs = -1;
-        segs.forEach(function (sg, i) { var sc = sg.area * C.ROOF[cat(norm(sg.az))]; if (sc > bs) { bs = sc; best = i; } });
+        if (!segs.length) { G.x = VW / 2 + 70 * (blocks.length - 1); G.y = VH / 2 + 50 * (blocks.length - 1); G.rot = 0; G.cols = Math.min(4, cap); G.rows = 1; return; }
+        var best = -1, bs = -1;
+        segs.forEach(function (sg, i) { if (skip.indexOf(i) > -1) return; var sc = sg.area * C.ROOF[cat(norm(sg.az))]; if (sc > bs) { bs = sc; best = i; } });
+        if (best < 0) { segs.forEach(function (sg, i) { var sc = sg.area * C.ROOF[cat(norm(sg.az))]; if (sc > bs) { bs = sc; best = i; } }); }
         var sg = segs[best], cx = (sg.x0 + sg.x1) / 2, cy = (sg.y0 + sg.y1) / 2, st = 0.75 / mpp;
         G.rot = Math.round(sg.az - 180);
-        var top = { fit: 0, c: 2, r: 1, x: cx, y: cy };
+        var top = { fit: 0, c: 1, r: 1, x: cx, y: cy };
         for (var ox = -(sg.x1 - sg.x0) / 2; ox <= (sg.x1 - sg.x0) / 2; ox += st) for (var oy = -(sg.y1 - sg.y0) / 2; oy <= (sg.y1 - sg.y0) / 2; oy += st) {
           G.x = cx + ox; G.y = cy + oy;
           for (var r = 1; r <= 3; r++) for (var c = 1; c <= 8; c++) {
-            if (r * c > 16 || r * c <= top.fit) continue; G.cols = c; G.rows = r; var f = calcFit();
+            if (r * c > cap || r * c <= top.fit) continue; G.cols = c; G.rows = r; var f = calcFit();
             if (f.fit === f.total && f.maj === best) top = { fit: f.fit, c: c, r: r, x: G.x, y: G.y };
           }
         }
         G.x = top.x; G.y = top.y; G.cols = top.c; G.rows = top.r;
+      }
+      function addBlock() {
+        var left = MAXP - planned(); if (blocks.length >= MAXB || left < 1) return;
+        var used = blocks.map(function (g) { return calcFit(g).maj; }).filter(function (m) { return m !== null; });
+        var g = { x: VW / 2, y: VH / 2, rot: 0, cols: 2, rows: 1, flip: false };
+        blocks.push(g); setCur(blocks.length - 1);
+        if (live) seedBlock(used, left);
+        else { G.x = 470; G.y = 150; G.cols = Math.min(4, left); G.rows = 1; }
       }
       function sizeSvg() { svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH); }
       function leaveLive() {
@@ -706,7 +756,7 @@
         sbPath.setAttribute('d', 'M0 0V8H' + (5 * PX_M) + 'V0');
       }
       function startDemo(note) {
-        leaveLive(); G = Object.assign({}, DEMO_G); err.hidden = true; pick.hidden = true;
+        leaveLive(); blocks = [Object.assign({}, DEMO_G)]; setCur(0); err.hidden = true; pick.hidden = true;
         found = true; confirmed = false; ctl.hidden = false; wrap.classList.remove('rp-off'); hint.style.opacity = 0;
         q('addr').textContent = '12 Example Road'; q('src').textContent = note || 'Example roof.';
         if (tag) tag.textContent = 'Sample home · demo'; q('done').hidden = true; draw();
@@ -720,7 +770,7 @@
         svg.setAttribute('aria-label', 'Satellite view of ' + a.line + '. Drag the solar panels onto your roof.');
         var opts = { mapTypeId: 'satellite', center: cen, zoom: MZ, minZoom: MZ, maxZoom: MZ, disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, tilt: 0, draggable: false, scrollwheel: false, disableDoubleClickZoom: true };
         if (!mapObj) mapObj = new lib.Map(mapDiv, opts); else mapObj.setOptions(opts);
-        applyScale(); buildSegs(); drawSegs(); seed();
+        applyScale(); buildSegs(); drawSegs(); blocks = [{ x: 0, y: 0, rot: 0, cols: 1, rows: 1, flip: false }]; setCur(0); seedBlock([], MAXP);
         found = true; confirmed = false; ctl.hidden = false; hint.style.opacity = 0; err.hidden = true;
         q('addr').textContent = a.line + ', ' + a.town;
         q('src').textContent = data.covered
@@ -730,7 +780,7 @@
       }
       if (window.ResizeObserver) new ResizeObserver(function () {
         if (!live) return; var w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h || (w === VW && h === VH)) return;
-        G.x += (w - VW) / 2; G.y += (h - VH) / 2; VW = w; VH = h; sizeSvg(); buildSegs(); drawSegs(); draw();
+        blocks.forEach(function (g) { g.x += (w - VW) / 2; g.y += (h - VH) / 2; }); VW = w; VH = h; sizeSvg(); buildSegs(); drawSegs(); draw();
       }).observe(wrap);
 
       function choose(a) {
@@ -758,7 +808,7 @@
       // ---- postcode step
       function reset() {
         leaveLive(); found = false; confirmed = false; ctl.hidden = true; pick.hidden = true; wrap.classList.add('rp-off'); hint.style.opacity = 1; err.hidden = true;
-        G = Object.assign({}, DEMO_G); if (tag) tag.textContent = 'Example roof';
+        blocks = [Object.assign({}, DEMO_G)]; setCur(0); if (tag) tag.textContent = 'Example roof';
         if (cap1) cap1.textContent = 'Example roof'; if (cap2) cap2.textContent = 'Enter your postcode to try it';
         q('done').hidden = true; draw(); if (input) { input.value = ''; input.focus(); }
       }
