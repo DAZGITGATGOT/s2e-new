@@ -278,4 +278,248 @@
   // capture default figure elements once (default state text on the page)
   track('saving', '£1,090'); track('net', '£19,437'); track('total', '£30,757');
   render(); sched();
+  // ---- roof planner (DEMO: sample roof for any postcode; live version swaps in real address + satellite imagery)
+  try {
+    (function () {
+      var sat = $('.bdx-sat'), right = $('.bdx-pc-r'), pform = $('#bd-postcode-form');
+      if (!sat || !right || !pform) return;
+      var NS = 'http://www.w3.org/2000/svg';
+      var VW = 960, VH = 480, RC = { x: 480, y: 238 }, RW = 504, RH = 250, ROT = -14;
+      var cR = Math.cos(ROT * Math.PI / 180), sR = Math.sin(ROT * Math.PI / 180);
+      var PW = 62, PH = 42, GAP = 3, PX_M = 36;
+      var G = { x: 452, y: 306, rot: 0, cols: 5, rows: 2, flip: false };
+      var found = false, confirmed = false;
+      var el = function (n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
+      var rad = function (d) { return d * Math.PI / 180; };
+      var norm = function (d) { d = ((d % 360) + 360) % 360; return d; };
+      var N16 = ['north', 'north-north-east', 'north-east', 'east-north-east', 'east', 'east-south-east', 'south-east', 'south-south-east', 'south', 'south-south-west', 'south-west', 'west-south-west', 'west', 'west-north-west', 'north-west', 'north-north-west'];
+      var A16 = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
+      var cap1 = $('.bdx-sat-c1'), cap2 = $('.bdx-sat-c2'), tag = $('.bdx-sat-tag');
+
+      // ---- styles
+      var css = document.createElement('style');
+      css.textContent = '.rp-wrap{position:absolute;left:0;top:0;right:0;bottom:48px;touch-action:none}.rp-wrap svg{display:block;width:100%;height:100%}.rp-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(244,251,251,.94);color:#06343a;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px -10px rgba(6,52,58,.5);pointer-events:none;white-space:nowrap;transition:opacity .3s}.rp-grid{cursor:grab}.rp-grid:focus{outline:none}.rp-grid:focus-visible .rp-ring{stroke:#eafd52;stroke-width:3}.rp-off .rp-grid{pointer-events:none;opacity:.55}.rp-ctl{display:flex;flex-direction:column;gap:14px;margin-top:6px}.rp-ctl[hidden]{display:none}.rp-found{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;background:#fff;border:1px solid rgba(6,52,58,.12)}.rp-found b{display:block;font-size:15px;color:#06343a}.rp-found small{display:block;font-size:12.5px;line-height:1.45;color:rgba(6,52,58,.7);margin-top:2px}.rp-dot{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#00c97a;box-shadow:0 0 0 4px rgba(0,201,122,.18)}.rp-step{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:15px;font-weight:800;color:#06343a;margin-top:4px}.rp-step small{flex-basis:100%;font-weight:400;font-size:13px;line-height:1.45;color:rgba(6,52,58,.7)}.rp-k{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#06343a;color:#eafd52;font-size:12px;align-items:center;justify-content:center}.rp-row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#06343a}.rp-st{display:flex;align-items:center;gap:6px}.rp-st output{min-width:44px;text-align:center;font-weight:800}.rp-st button,.rp-flip{cursor:pointer;font:inherit;color:#06343a;background:#fff;border:1px solid rgba(6,52,58,.35);transition:background-color .2s}.rp-st button{width:34px;height:34px;border-radius:50%;font-size:18px;line-height:1;padding:0}.rp-st button:hover,.rp-flip:hover{background:rgba(6,52,58,.07)}.rp-st button:disabled{opacity:.35;cursor:not-allowed}.rp-fit{font-size:13px;line-height:1.45;color:rgba(6,52,58,.78)}.rp-fit.rp-bad{color:#9a2b1f}.rp-dial{display:flex;gap:16px;align-items:center}.rp-dial svg{flex:none;width:104px;height:104px}.rp-dial p{margin:0;font-size:13.5px;line-height:1.5;color:rgba(6,52,58,.8)}.rp-dial b{color:#06343a;font-size:16px}.rp-flip{margin-top:8px;padding:7px 14px;border-radius:999px;font-size:13px}.rp-go{cursor:pointer}.rp-go[aria-disabled=true]{opacity:.4;pointer-events:none}.rp-done{font-size:13.5px;line-height:1.5;color:#03565c;font-weight:700}.rp-err{font-size:13px;color:#9a2b1f;margin-top:8px}.rp-reset{align-self:flex-start;background:none;border:0;padding:0;font:inherit;font-size:13px;color:#03565c;text-decoration:underline;cursor:pointer}';
+      document.head.appendChild(css);
+
+      // ---- scene
+      var wrap = document.createElement('div'); wrap.className = 'rp-wrap rp-off';
+      var svg = el('svg', { viewBox: '0 0 ' + VW + ' ' + VH, preserveAspectRatio: 'xMidYMid slice', role: 'img', 'aria-label': 'Aerial view of a sample house roof. Drag the solar panels onto the roof.' });
+      var defs = el('defs', {}, svg);
+      var f1 = el('filter', { id: 'rp-noise', x: '0', y: '0', width: '100%', height: '100%' }, defs);
+      el('feTurbulence', { type: 'fractalNoise', baseFrequency: '.85', numOctaves: '2', seed: '4' }, f1);
+      el('feColorMatrix', { type: 'saturate', values: '0' }, f1);
+      var ct = el('feComponentTransfer', {}, f1); el('feFuncA', { type: 'linear', slope: '.14' }, ct);
+      var f2 = el('filter', { id: 'rp-blur', x: '-10%', y: '-10%', width: '120%', height: '120%' }, defs); el('feGaussianBlur', { stdDeviation: '5' }, f2);
+      var pat = el('pattern', { id: 'rp-tiles', width: '24', height: '14', patternUnits: 'userSpaceOnUse' }, defs);
+      el('path', { d: 'M0 7H24M0 14H24', stroke: 'rgba(0,0,0,.22)', 'stroke-width': '1' }, pat);
+      el('path', { d: 'M0 0V7M12 7V14', stroke: 'rgba(0,0,0,.16)', 'stroke-width': '1' }, pat);
+      el('path', { d: 'M0 .5H24M0 7.5H24', stroke: 'rgba(255,255,255,.07)', 'stroke-width': '1' }, pat);
+      var gl = el('linearGradient', { id: 'rp-lit', x1: '0', y1: '0', x2: '0', y2: '1' }, defs);
+      el('stop', { offset: '0', 'stop-color': '#78898f' }, gl); el('stop', { offset: '1', 'stop-color': '#6a7b82' }, gl);
+      var gd = el('linearGradient', { id: 'rp-dark', x1: '0', y1: '1', x2: '0', y2: '0' }, defs);
+      el('stop', { offset: '0', 'stop-color': '#55656c' }, gd); el('stop', { offset: '1', 'stop-color': '#4a5960' }, gd);
+
+      el('rect', { width: VW, height: VH, fill: '#86a266' }, svg);
+      el('rect', { x: 0, y: 0, width: VW, height: 470, fill: '#7d9a5f', opacity: '.55' }, svg);
+      el('rect', { width: VW, height: VH, filter: 'url(#rp-noise)', fill: '#000' }, svg);
+      // road, pavement, driveway
+      el('rect', { x: 0, y: 432, width: VW, height: 48, fill: '#6c7478' }, svg);
+      el('rect', { x: 0, y: 414, width: VW, height: 18, fill: '#b9c0c2' }, svg);
+      el('path', { d: 'M0 456H960', stroke: '#e6ebec', 'stroke-width': '3', 'stroke-dasharray': '34 26', opacity: '.8' }, svg);
+      el('path', { d: 'M236 414V338L318 338V414Z', fill: '#aeb5b7' }, svg);
+      for (var i = 0; i < 6; i++) el('path', { d: 'M236 ' + (350 + i * 12) + 'H318', stroke: 'rgba(0,0,0,.08)' }, svg);
+      el('rect', { x: 380, y: 372, width: 220, height: 6, rx: 3, fill: '#c9cfd0' }, svg);
+      // hedges and trees
+      [[120, 392, 28], [168, 398, 22], [660, 394, 26], [716, 400, 20], [840, 330, 34], [90, 150, 40], [880, 120, 46], [60, 300, 26]].forEach(function (t) {
+        el('circle', { cx: t[0] + 6, cy: t[1] + 7, r: t[2], fill: 'rgba(0,0,0,.18)', filter: 'url(#rp-blur)' }, svg);
+        el('circle', { cx: t[0], cy: t[1], r: t[2], fill: '#4d7842' }, svg);
+        el('circle', { cx: t[0] - t[2] * .28, cy: t[1] - t[2] * .28, r: t[2] * .62, fill: '#69934f' }, svg);
+      });
+      // neighbours
+      [[-150, 230, 330], [1100, 246, 340]].forEach(function (n) {
+        var g = el('g', { transform: 'translate(' + n[0] + ' ' + n[1] + ') rotate(' + ROT + ')' }, svg);
+        el('rect', { x: -n[2] / 2 + 12, y: -110, width: n[2], height: 230, fill: 'rgba(0,0,0,.2)', filter: 'url(#rp-blur)' }, g);
+        el('rect', { x: -n[2] / 2, y: -115, width: n[2], height: 115, fill: '#8a6a5c' }, g);
+        el('rect', { x: -n[2] / 2, y: 0, width: n[2], height: 115, fill: '#9a7868' }, g);
+        el('rect', { x: -n[2] / 2, y: -115, width: n[2], height: 230, fill: 'url(#rp-tiles)', opacity: '.7' }, g);
+        el('path', { d: 'M' + (-n[2] / 2) + ' 0H' + (n[2] / 2), stroke: '#4a3a33', 'stroke-width': '5' }, g);
+      });
+      // house: shadow then roof
+      var hg = el('g', { transform: 'translate(' + RC.x + ' ' + RC.y + ') rotate(' + ROT + ')' }, svg);
+      el('rect', { x: -RW / 2 - 14, y: -RH / 2 - 12, width: RW, height: RH, fill: 'rgba(0,0,0,.26)', filter: 'url(#rp-blur)' }, hg);
+      el('rect', { x: -RW / 2, y: -RH / 2, width: RW, height: RH / 2, fill: 'url(#rp-dark)' }, hg);
+      el('rect', { x: -RW / 2, y: 0, width: RW, height: RH / 2, fill: 'url(#rp-lit)' }, hg);
+      el('rect', { x: -RW / 2, y: -RH / 2, width: RW, height: RH, fill: 'url(#rp-tiles)' }, hg);
+      el('rect', { x: -RW / 2, y: RH / 2, width: RW, height: 5, fill: '#e3e9eb' }, hg);
+      el('rect', { x: -RW / 2, y: -RH / 2 - 5, width: RW, height: 5, fill: '#cfd7da' }, hg);
+      el('rect', { x: -RW / 2 - 4, y: -RH / 2 - 5, width: 4, height: RH + 10, fill: '#e3e9eb' }, hg);
+      el('rect', { x: RW / 2, y: -RH / 2 - 5, width: 4, height: RH + 10, fill: '#e3e9eb' }, hg);
+      el('rect', { x: -RW / 2, y: -3, width: RW, height: 6, fill: '#3d4a50' }, hg);
+      el('rect', { x: -RW / 2, y: -4, width: RW, height: 2, fill: 'rgba(255,255,255,.18)' }, hg);
+      el('rect', { x: 150, y: -92, width: 30, height: 38, fill: 'rgba(0,0,0,.25)', transform: 'translate(8 6)' }, hg);
+      el('rect', { x: 150, y: -92, width: 30, height: 38, fill: '#9c5f49' }, hg);
+      el('rect', { x: 154, y: -88, width: 22, height: 30, fill: '#2f3538' }, hg);
+      // scale bar and north marker
+      var sb = el('g', { transform: 'translate(28 400)' }, svg);
+      el('path', { d: 'M0 0V8H' + (5 * PX_M) + 'V0', fill: 'none', stroke: '#fff', 'stroke-width': '2.5' }, sb);
+      var sbt = el('text', { x: 0, y: -6, fill: '#fff', 'font-size': '13', 'font-weight': '700', 'font-family': 'Archivo,Helvetica,Arial,sans-serif' }, sb); sbt.textContent = '5 m';
+      var nm = el('g', { transform: 'translate(910 62)' }, svg);
+      el('circle', { r: 26, fill: 'rgba(244,251,251,.92)' }, nm);
+      el('path', { d: 'M0 -18L7 8L0 3L-7 8Z', fill: '#06343a' }, nm);
+      var nt = el('text', { y: 22, 'text-anchor': 'middle', fill: '#06343a', 'font-size': '11', 'font-weight': '800', 'font-family': 'Archivo,Helvetica,Arial,sans-serif' }, nm); nt.textContent = 'N';
+      nt.setAttribute('y', '-24'); nt.setAttribute('fill', '#fff'); nt.setAttribute('stroke', 'rgba(6,52,58,.6)'); nt.setAttribute('stroke-width', '3'); nt.setAttribute('paint-order', 'stroke');
+
+      // panel grid
+      var grid = el('g', { class: 'rp-grid', tabindex: '0', role: 'application', 'aria-label': 'Solar panel grid. Arrow keys move it, the bracket keys turn it.' }, svg);
+      var body = el('g', {}, grid);
+      var ring = el('rect', { class: 'rp-ring', fill: 'rgba(234,253,82,.08)', stroke: '#eafd52', 'stroke-width': '2', 'stroke-dasharray': '7 5', rx: 4 }, grid);
+      var stem = el('line', { stroke: '#eafd52', 'stroke-width': '2' }, grid);
+      var knobHit = el('circle', { r: 24, fill: 'transparent', style: 'cursor:grab' }, grid);
+      var knob = el('circle', { r: 11, fill: '#eafd52', stroke: '#06343a', 'stroke-width': '2.5', style: 'pointer-events:none' }, grid);
+      var knobIc = el('path', { d: 'M-4.5 1.5A5 5 0 1 1 0 5M-4.5 -2.5V1.5H-.5', fill: 'none', stroke: '#06343a', 'stroke-width': '1.8', 'stroke-linecap': 'round', style: 'pointer-events:none' }, grid);
+      wrap.appendChild(svg);
+      var hint = document.createElement('div'); hint.className = 'rp-hint'; hint.textContent = 'Enter your postcode to try it on a roof';
+      wrap.appendChild(hint);
+      var ph = $('.bdx-sat-ph'), ov = $('.bdx-ov');
+      if (ph) ph.style.display = 'none'; if (ov) ov.style.display = 'none';
+      sat.insertBefore(wrap, sat.firstChild);
+      if (cap1) cap1.textContent = 'Example roof'; if (cap2) cap2.textContent = 'Enter your postcode to try it';
+
+      // ---- controls
+      var ctl = document.createElement('div'); ctl.className = 'rp-ctl'; ctl.hidden = true;
+      ctl.innerHTML = '<div class="rp-found"><span class="rp-dot"></span><div><b>12 Example Road</b><small>Demo home. The live version finds your own address from your postcode.</small></div></div>' +
+        '<div class="rp-step"><span class="rp-k">1</span>Place your panels<small>Drag the grid onto your roof, then turn it with the round handle until it lines up with the roof edge.</small></div>' +
+        '<div class="rp-row"><span>Panels across</span><div class="rp-st"><button type="button" data-rp="c-" aria-label="Fewer panels across">−</button><output data-o="cols">5</output><button type="button" data-rp="c+" aria-label="More panels across">+</button></div></div>' +
+        '<div class="rp-row"><span>Rows up the roof</span><div class="rp-st"><button type="button" data-rp="r-" aria-label="Fewer rows">−</button><output data-o="rows">2</output><button type="button" data-rp="r+" aria-label="More rows">+</button></div></div>' +
+        '<div class="rp-row"><span>Turn</span><div class="rp-st"><button type="button" data-rp="t-" aria-label="Turn anticlockwise">−</button><output data-o="rot">0°</output><button type="button" data-rp="t+" aria-label="Turn clockwise">+</button></div></div>' +
+        '<div class="rp-fit" data-o="fit" aria-live="polite"></div>' +
+        '<div class="rp-step"><span class="rp-k">2</span>Confirm which way they face<small>North is up on the map. Check the arrow matches the direction your panels would face.</small></div>' +
+        '<div class="rp-dial"><svg viewBox="0 0 104 104" aria-hidden="true"><circle cx="52" cy="52" r="48" fill="#fff" stroke="rgba(6,52,58,.25)" stroke-width="1.5"/><text x="52" y="15" text-anchor="middle" font-size="10" font-weight="800" fill="#06343a">N</text><text x="93" y="56" text-anchor="middle" font-size="10" fill="#6b8486">E</text><text x="52" y="97" text-anchor="middle" font-size="10" fill="#6b8486">S</text><text x="11" y="56" text-anchor="middle" font-size="10" fill="#6b8486">W</text><circle cx="52" cy="84" r="5" fill="#f7c600"/><g data-o="arrow"><path d="M52 52V20M52 18L45 30M52 18L59 30" stroke="#03636a" stroke-width="4" stroke-linecap="round" stroke-linejoin="round" fill="none"/></g><circle cx="52" cy="52" r="4" fill="#06343a"/></svg><div><p><b data-o="dir">South</b><br><span data-o="deg"></span></p><p data-o="fac"></p><button type="button" class="rp-flip" data-rp="flip">Wrong way round? Flip</button></div></div>' +
+        '<a href="#" class="bdx-pc-b rp-go" role="button">Update my estimate<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M5 12h14"/><path d="m12 5 7 7-7 7"/></svg></a>' +
+        '<div class="rp-done" data-o="done" hidden></div><button type="button" class="rp-reset" data-rp="reset">Try a different postcode</button>';
+      var pf = $('.bdx-pc-f', right);
+      (pf || pform).insertAdjacentElement('afterend', ctl);
+      var err = document.createElement('div'); err.className = 'rp-err'; err.hidden = true; (pf || pform).appendChild(err);
+      var q = function (n) { return $('[data-o=' + n + ']', ctl); };
+      var go = $('.rp-go', ctl);
+
+      // ---- geometry
+      function gdim() { return { w: G.cols * PW + (G.cols - 1) * GAP, h: G.rows * PH + (G.rows - 1) * GAP }; }
+      function toImg(lx, ly) { var r = rad(G.rot), c = Math.cos(r), s = Math.sin(r); return { x: G.x + lx * c - ly * s, y: G.y + lx * s + ly * c }; }
+      function region(p) {
+        var dx = p.x - RC.x, dy = p.y - RC.y, lx = dx * cR + dy * sR, ly = -dx * sR + dy * cR;
+        if (lx < -RW / 2 + 8 || lx > RW / 2 - 8) return null;
+        if (ly >= 8 && ly <= RH / 2 - 8) return 'L';
+        if (ly <= -8 && ly >= -RH / 2 + 8) return 'U';
+        return null;
+      }
+      var panelEls = [];
+      function calcFit() {
+        var d = gdim(), out = [], nL = 0, nU = 0;
+        for (var j = 0; j < G.rows; j++) for (var i = 0; i < G.cols; i++) {
+          var x0 = -d.w / 2 + i * (PW + GAP), y0 = -d.h / 2 + j * (PH + GAP);
+          var rs = [toImg(x0, y0), toImg(x0 + PW, y0), toImg(x0 + PW, y0 + PH), toImg(x0, y0 + PH)].map(region);
+          var rg = rs[0] && rs.every(function (v) { return v === rs[0]; }) ? rs[0] : null;
+          out.push({ i: i, j: j, x0: x0, y0: y0, rg: rg }); if (rg === 'L') nL++; else if (rg === 'U') nU++;
+        }
+        var maj = nL + nU === 0 ? null : (nL >= nU ? 'L' : 'U'), fit = 0;
+        out.forEach(function (p) { p.ok = !!maj && p.rg === maj; if (p.ok) fit++; });
+        return { list: out, fit: fit, total: out.length, maj: maj };
+      }
+      function bearing(maj) { return norm(180 + G.rot + (maj === 'U' ? 180 : 0) + (G.flip ? 180 : 0)); }
+      function cat(b) { var d = Math.abs(((b - 180 + 540) % 360) - 180); return d <= 30 ? 'S' : d <= 75 ? 'SESW' : d <= 120 ? 'EW' : 'N'; }
+      var CATN = { S: 'South-facing', SESW: 'South-east or south-west facing', EW: 'East or west facing', N: 'North-facing' };
+
+      function draw() {
+        var d = gdim(), r = calcFit();
+        grid.setAttribute('transform', 'translate(' + G.x + ' ' + G.y + ') rotate(' + G.rot + ')');
+        while (body.firstChild) body.removeChild(body.firstChild);
+        r.list.forEach(function (p) {
+          var pg = el('g', {}, body);
+          el('rect', { x: p.x0, y: p.y0, width: PW, height: PH, rx: 2, fill: p.ok ? '#1d2c52' : '#8a2f2b', stroke: p.ok ? '#e4edf2' : '#ffc2b8', 'stroke-width': '1.4' }, pg);
+          el('path', { d: 'M' + (p.x0 + PW / 3) + ' ' + p.y0 + 'V' + (p.y0 + PH) + 'M' + (p.x0 + 2 * PW / 3) + ' ' + p.y0 + 'V' + (p.y0 + PH) + 'M' + p.x0 + ' ' + (p.y0 + PH / 2) + 'H' + (p.x0 + PW), stroke: 'rgba(255,255,255,.22)', 'stroke-width': '.8' }, pg);
+        });
+        ring.setAttribute('x', -d.w / 2 - 5); ring.setAttribute('y', -d.h / 2 - 5); ring.setAttribute('width', d.w + 10); ring.setAttribute('height', d.h + 10);
+        stem.setAttribute('x1', 0); stem.setAttribute('x2', 0); stem.setAttribute('y1', -d.h / 2 - 5); stem.setAttribute('y2', -d.h / 2 - 28);
+        knobHit.setAttribute('cy', -d.h / 2 - 38); knob.setAttribute('cy', -d.h / 2 - 38); knobIc.setAttribute('transform', 'translate(0 ' + (-d.h / 2 - 38) + ')');
+        // controls
+        var b = bearing(r.maj), c = cat(b), ai = Math.round(b / 22.5) % 16, rotShow = Math.round(((G.rot + 540) % 360) - 180);
+        q('cols').textContent = G.cols; q('rows').textContent = G.rows; q('rot').textContent = rotShow + '°';
+        var tot = G.cols * G.rows;
+        $('[data-rp="c-"]', ctl).disabled = G.cols <= 1; $('[data-rp="c+"]', ctl).disabled = G.cols >= 8 || (G.cols + 1) * G.rows > 16;
+        $('[data-rp="r-"]', ctl).disabled = G.rows <= 1; $('[data-rp="r+"]', ctl).disabled = G.rows >= 3 || G.cols * (G.rows + 1) > 16;
+        var fe = q('fit'); fe.classList.toggle('rp-bad', r.fit < r.total);
+        fe.textContent = r.fit === r.total ? r.fit + ' of ' + r.total + ' panels sit on the roof.' : r.fit + ' of ' + r.total + ' panels sit on the roof. Move or turn the grid so the red ones land on a single roof slope.';
+        q('arrow').setAttribute('transform', 'rotate(' + b + ' 52 52)');
+        q('dir').textContent = N16[ai].charAt(0).toUpperCase() + N16[ai].slice(1);
+        q('deg').textContent = Math.round(b) + '° (' + A16[ai] + ')';
+        q('fac').textContent = 'Counts as: ' + CATN[c] + ', about ' + Math.round(C.ROOF[c] * 100) + '% of south-facing output.';
+        go.setAttribute('aria-disabled', r.fit < 1 ? 'true' : 'false');
+        if (found) {
+          var calc = C.calc(Object.assign({}, S, { panels: r.fit, roof: c }));
+          if (cap1) cap1.textContent = r.fit + ' panels · ' + (r.fit * 0.43).toFixed(1) + ' kWp';
+          if (cap2) cap2.textContent = CATN[c] + ' · about ' + Math.round(calc.gen).toLocaleString('en-GB') + ' kWh a year (estimate)';
+        }
+        draw.last = { fit: r.fit, cat: c, bearing: b };
+      }
+
+      // ---- pointer interaction
+      var drag = null;
+      function pt(e) { var p = svg.createSVGPoint(); p.x = e.clientX; p.y = e.clientY; var m = svg.getScreenCTM(); return m ? p.matrixTransform(m.inverse()) : { x: 0, y: 0 }; }
+      grid.addEventListener('pointerdown', function (e) {
+        if (!found) return; var p = pt(e);
+        drag = (e.target === knobHit) ? { t: 'rot' } : { t: 'move', dx: G.x - p.x, dy: G.y - p.y };
+        grid.setPointerCapture(e.pointerId); grid.style.cursor = 'grabbing'; e.preventDefault(); grid.focus({ preventScroll: true });
+      });
+      grid.addEventListener('pointermove', function (e) {
+        if (!drag) return; var p = pt(e);
+        if (drag.t === 'move') { G.x = Math.max(40, Math.min(VW - 40, p.x + drag.dx)); G.y = Math.max(40, Math.min(VH - 40, p.y + drag.dy)); }
+        else { G.rot = Math.round(Math.atan2(p.x - G.x, -(p.y - G.y)) * 180 / Math.PI); }
+        confirmed = false; draw();
+      });
+      var endDrag = function () { drag = null; grid.style.cursor = ''; };
+      grid.addEventListener('pointerup', endDrag); grid.addEventListener('pointercancel', endDrag);
+      grid.addEventListener('keydown', function (e) {
+        if (!found) return; var k = e.key, s = e.shiftKey ? 12 : 3, hit = true;
+        if (k === 'ArrowLeft') G.x -= s; else if (k === 'ArrowRight') G.x += s; else if (k === 'ArrowUp') G.y -= s; else if (k === 'ArrowDown') G.y += s;
+        else if (k === '[') G.rot -= 1; else if (k === ']') G.rot += 1; else hit = false;
+        if (hit) { e.preventDefault(); confirmed = false; draw(); }
+      });
+
+      // ---- controls events
+      ctl.addEventListener('click', function (e) {
+        var b = e.target.closest('[data-rp]'); if (!b || b.disabled) return; var a = b.getAttribute('data-rp');
+        if (a === 'c-') G.cols--; else if (a === 'c+') G.cols++; else if (a === 'r-') G.rows--; else if (a === 'r+') G.rows++;
+        else if (a === 't-') G.rot -= 1; else if (a === 't+') G.rot += 1; else if (a === 'flip') G.flip = !G.flip;
+        else if (a === 'reset') { reset(); return; }
+        confirmed = false; q('done').hidden = true; draw();
+      });
+      go.addEventListener('click', function (e) {
+        e.preventDefault(); var d = draw.last; if (!d || d.fit < 1) return;
+        S.panels = Math.min(16, d.fit); S.roof = d.cat; S.optimised = false; if (S.lockPanels) S.panelLimit = S.panels; render();
+        confirmed = true; var dn = q('done'); dn.hidden = false;
+        dn.textContent = 'Added to your estimate: ' + S.panels + ' panels, ' + CATN[d.cat].toLowerCase() + '. Scroll down to see the figures change.';
+      });
+
+      // ---- postcode step
+      var input = $('input', pform), btn = $('.bdx-pc-b', pform);
+      function reset() {
+        found = false; confirmed = false; ctl.hidden = true; wrap.classList.add('rp-off'); hint.style.opacity = 1; err.hidden = true;
+        G = { x: 452, y: 306, rot: 0, cols: 5, rows: 2, flip: false }; if (tag) tag.textContent = 'Example roof';
+        if (cap1) cap1.textContent = 'Example roof'; if (cap2) cap2.textContent = 'Enter your postcode to try it';
+        q('done').hidden = true; draw(); if (input) { input.value = ''; input.focus(); }
+      }
+      function check(e) {
+        if (e) { e.preventDefault(); e.stopPropagation(); }
+        var v = (input && input.value || '').trim().toUpperCase();
+        if (!/^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$/.test(v)) { err.hidden = false; err.textContent = 'Please enter a full UK postcode, for example SK7 1AB.'; return; }
+        err.hidden = true; found = true; ctl.hidden = false; wrap.classList.remove('rp-off'); hint.style.opacity = 0;
+        if (tag) tag.textContent = 'Sample home · demo'; draw();
+      }
+      if (btn) btn.addEventListener('click', check);
+      pform.addEventListener('submit', check, true);
+      if (input) input.addEventListener('keydown', function (e) { if (e.key === 'Enter') check(e); });
+      draw();
+    })();
+  } catch (e) { if (window.console) console.error('roof planner', e); }
 })();
