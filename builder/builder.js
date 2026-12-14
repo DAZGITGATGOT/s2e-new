@@ -653,9 +653,21 @@
         S.optimised = false; if (S.lockPanels) S.panelLimit = S.panels; render();
         confirmed = true; var dn = q('done'); dn.hidden = false;
         dn.textContent = many
-          ? 'Added to your estimate: ' + S.panels + ' panels across ' + d.cats.length + ' roof directions, about ' + Math.round(d.factor * 100) + '% of south-facing output on average. Scroll down to see the figures change.'
-          : 'Added to your estimate: ' + S.panels + ' panels, ' + CATN[d.cats[0]].toLowerCase() + '. Scroll down to see the figures change.';
+          ? 'Added to your estimate: ' + S.panels + ' panels across ' + d.cats.length + ' roof directions, about ' + Math.round(d.factor * 100) + '% of south-facing output on average. Taking you to your updated figures.'
+          : 'Added to your estimate: ' + S.panels + ' panels, ' + CATN[d.cats[0]].toLowerCase() + '. Taking you to your updated figures.';
+        toResults();
       });
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var back = document.createElement('button'); back.type = 'button'; back.textContent = '↑ Edit your roof'; back.hidden = true;
+      back.setAttribute('style', 'position:fixed;left:50%;bottom:22px;transform:translateX(-50%);z-index:50;cursor:pointer;font:inherit;font-size:14px;font-weight:800;color:#eafd52;background:#06343a;border:0;border-radius:999px;padding:12px 20px;box-shadow:0 12px 30px -10px rgba(6,52,58,.6)');
+      document.body.appendChild(back);
+      back.addEventListener('click', function () { sat.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); });
+      var resEl = function () { var n = $('[data-bd-out=saving]'); return n ? (n.closest('.bdx-res') || n) : null; };
+      function toResults() {
+        var t = resEl(); if (!t) return; back.hidden = false;
+        setTimeout(function () { t.scrollIntoView({ behavior: reduce ? 'auto' : 'smooth', block: 'center' }); }, 250);
+      }
+      if (window.IntersectionObserver) new IntersectionObserver(function (en) { if (en[0].isIntersecting) back.hidden = true; else if (confirmed) back.hidden = false; }).observe(sat);
       others.addEventListener('pointerdown', function (e) {
         var t = e.target.closest ? e.target.closest('[data-bi]') : null; if (!t) return;
         setCur(+t.getAttribute('data-bi')); confirmed = false; q('done').hidden = true; draw(); e.preventDefault();
