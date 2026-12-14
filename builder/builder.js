@@ -88,8 +88,8 @@
     }
     var last = Y[19], rate = S.show74 ? '7.4%' : '4%';
     var L = [
-      { label: S.show74 ? 'Without solar at ' + rate : 'Without solar', value: gbp(last.cumBefore), y: YA(last.cumBefore) },
-      { label: S.show74 ? 'With Sun2Energy at ' + rate : 'With Sun2Energy', value: gbp(last.cumBefore - last.cum), y: YA(last.cumBefore - last.cum) }
+      { label: 'Without solar', value: gbp(last.cumBefore), y: YA(last.cumBefore) },
+      { label: 'With Sun2Energy', value: gbp(last.cumBefore - last.cum), y: YA(last.cumBefore - last.cum) }
     ].sort(function (a, b) { return a.y - b.y; });
     L.forEach(function (l, i) { l.p = Math.max(l.y, 18, i ? L[i - 1].p + 46 : 18); });
     for (var i = L.length - 1; i >= 0; i--) { var lim = i === L.length - 1 ? 262 : L[i + 1].p - 46; if (L[i].p > lim) L[i].p = lim; }
