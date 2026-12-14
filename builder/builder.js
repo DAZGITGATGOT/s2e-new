@@ -566,6 +566,7 @@
         $('[data-rp="r-"]', ctl).disabled = G.rows <= 1; $('[data-rp="r+"]', ctl).disabled = G.rows >= 3 || G.cols * (G.rows + 1) > 16;
         var fe = q('fit'); fe.classList.toggle('rp-bad', r.fit < r.total);
         fe.textContent = r.fit === r.total ? r.fit + ' of ' + r.total + ' panels sit on the roof.' : r.fit + ' of ' + r.total + ' panels sit on the roof. Move or turn the grid so the red ones land on a single roof slope.';
+        if (live) segRects.forEach(function (rc, i) { rc.setAttribute('stroke', i === r.maj ? 'rgba(234,253,82,.95)' : 'rgba(255,255,255,.4)'); rc.setAttribute('stroke-width', i === r.maj ? 2 : 1); });
         q('arrow').setAttribute('transform', 'rotate(' + b + ' 52 52)');
         q('dir').textContent = N16[ai].charAt(0).toUpperCase() + N16[ai].slice(1);
         q('deg').textContent = Math.round(b) + '° (' + A16[ai] + ')';
@@ -671,12 +672,11 @@
           return { az: sg.azimuth, pitch: sg.pitch, area: sg.areaM2, x0: a.x, y0: a.y, x1: b.x, y1: b.y };
         });
       }
+      var segRects = [];
       function drawSegs() {
         while (liveG.firstChild) liveG.removeChild(liveG.firstChild);
-        segs.forEach(function (sg) {
-          el('rect', { x: sg.x0, y: sg.y0, width: sg.x1 - sg.x0, height: sg.y1 - sg.y0, fill: 'rgba(255,255,255,.05)', stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1, 'stroke-dasharray': '4 4' }, liveG);
-          var t = el('text', { x: sg.x0 + 5, y: sg.y0 + 14, fill: '#fff', 'font-size': 11, 'font-weight': 700, 'font-family': 'Archivo,Helvetica,Arial,sans-serif', stroke: 'rgba(6,52,58,.75)', 'stroke-width': 3, 'paint-order': 'stroke' }, liveG);
-          t.textContent = A16[Math.round(norm(sg.az) / 22.5) % 16] + '-facing roof, ' + Math.round(sg.pitch) + '° pitch';
+        segRects = segs.map(function (sg) {
+          return el('rect', { x: sg.x0, y: sg.y0, width: sg.x1 - sg.x0, height: sg.y1 - sg.y0, fill: 'rgba(255,255,255,.04)', stroke: 'rgba(255,255,255,.4)', 'stroke-width': 1, 'stroke-dasharray': '4 4' }, liveG);
         });
       }
       function seed() {
