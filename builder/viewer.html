@@ -293,11 +293,10 @@ const paths = {
   battHouse: rpath([P(cxB, B + 1.32, 2.2), P(cxB, B + 1.8, 2.2), P(cxB, B + 1.8, cz), P(cxR, B + 1.8, cz)]),
   gateHouse: rpath([P(cxR, B + 2.2, -0.9), P(cxR, B + 2.2, cz)]),
 };
-/* invisible wire: no longer drawn (the blue flow stands in for it) but still casts its ground shadow, as the old black wire did */
-{ const a = P(-4.0, roofY(3.2, 0.12), 3.2), b = top.clone();
-  const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
-  const sw = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 2, 0.035, 8), sm);
-  sw.name = 'wire_shadow'; sw.castShadow = true; sw.receiveShadow = false; model.add(sw); }
+/* invisible wire: not drawn (the blue flow stands in for it) but still casts its ground shadow; re-aimed in fitFlows() */
+const shadowMat = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+const shadowWire = new THREE.Mesh(new THREE.BufferGeometry(), shadowMat);
+shadowWire.name = 'wire_shadow'; shadowWire.castShadow = true; shadowWire.receiveShadow = false; model.add(shadowWire);
 const FCOL = { sun: 0xffc700, pvHouse: 0xffc700, pvBatt: 0xffc700, pvGrid: 0x19b8c7, gridHouse: 0xff6b5e, gridBatt: 0xff6b5e, battHouse: 0x00c97a, gateHouse: 0x00c97a };
 const dashSrc = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 64, 4); const gr = g.createLinearGradient(0, 0, 26, 0); gr.addColorStop(0, '#000'); gr.addColorStop(0.7, '#fff'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 26, 4); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t; })();
 const flows = {};
@@ -311,15 +310,24 @@ const mkFlow = (k) => {
   return { len, dt, mCore, mDash, mHalo, meshes: [mk(0.11, mHalo), mk(0.05, mCore), mk(0.072, mDash)], on: 0, target: 0 };
 };
 for (const k in paths) flows[k] = mkFlow(k);
-/* the yellow cable drops into the first battery, then runs sideways at mid height across every battery that is showing */
-let battN = -1;
-function fitBattFlow(n) {
-  n = Math.max(1, n); if (n === battN) return; battN = n;
-  const zl = 2.2 - (n - 1) * 0.85;
-  paths.pvBatt = rpath([roofC, P(cxR, roofC.y, 2.2), P(cxR, B + 0.5, 2.2), P(4.92, B + 0.5, 2.2), P(4.92, B + 0.5, zl)]);
-  const old = flows.pvBatt, nf = mkFlow('pvBatt');
-  if (old) { old.meshes.forEach((m) => { scene.remove(m); m.geometry.dispose(); }); nf.on = old.on; nf.target = old.target; }
-  flows.pvBatt = nf;
+/* flows start on the panels that are actually showing: yellow leaves the right-most panel (nearest the battery side) and blue the left-most (nearest the pole) */
+let fitKey = '';
+function fitFlows(nP, nB) {
+  nB = Math.max(1, nB);
+  const vis = cols.slice(0, Math.ceil(Math.max(0, nP) / 2)), cmax = vis.length ? Math.max(...vis) : 5, cmin = vis.length ? Math.min(...vis) : 1;
+  const key2 = cmax + ':' + cmin + ':' + nB; if (key2 === fitKey) return; fitKey = key2;
+  const aX = -3.675 + cmax * 1.05, lX = -3.675 + cmin * 1.05, zl = 2.2 - (nB - 1) * 0.85;
+  const rc = P(aX, roofY(2.2, 0.2), 2.2), lc = P(lX, roofY(2.9, 0.12), 2.9);
+  paths.sun = rpath([sun.position.clone(), rc]);
+  paths.pvHouse = rpath([rc, P(cxR, rc.y, 2.2), P(cxR, B + 1.8, 2.2)]);
+  paths.pvBatt = rpath([rc, P(cxR, rc.y, 2.2), P(cxR, B + 0.5, 2.2), P(4.92, B + 0.5, 2.2), P(4.92, B + 0.5, zl)]);
+  paths.pvGrid = rpath([lc, top.clone()]);
+  ['sun', 'pvHouse', 'pvBatt', 'pvGrid'].forEach((k) => {
+    const old = flows[k], nf = mkFlow(k);
+    if (old) { old.meshes.forEach((m) => { scene.remove(m); m.geometry.dispose(); }); nf.on = old.on; nf.target = old.target; }
+    flows[k] = nf;
+  });
+  shadowWire.geometry.dispose(); shadowWire.geometry = new THREE.TubeGeometry(new THREE.LineCurve3(lc, top.clone()), 2, 0.035, 8);
 }
 const hemi = scene.children.find((o) => o.isHemisphereLight), key = stage._key;
 const groundShadow = scene.children.find((o) => o.isMesh && o.material && o.material.isShadowMaterial);
@@ -356,7 +364,7 @@ function apply(c) {
   cfg = { ...cfg, ...c };
   panels.forEach((p, i) => (p.visible = i < cfg.panels));
   batts.forEach((b, i) => (b.visible = i < cfg.batteries));
-  fitBattFlow(cfg.batteries);
+  fitFlows(cfg.panels, cfg.batteries);
   offgrid.visible = !!cfg.offgrid;
   const lk = LOOKS[cfg.look], md = cfg.mode === 'day' ? { ...lk.day, sun: 1, win: 0, lamp: 0 } : MODES[cfg.mode], hasPV = cfg.panels > 0, hasB = cfg.batteries > 0;
   stage.style.background = md.bg; document.body.style.background = md.bg;
