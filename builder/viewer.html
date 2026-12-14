@@ -319,7 +319,7 @@ function fitFlows(nP, nB) {
   const key2 = cmax + ':' + cmin + ':' + nB; if (key2 === fitKey) return; fitKey = key2;
   const aX = -3.675 + cmax * 1.05, lX = -3.675 + cmin * 1.05, zl = 2.2 - (nB - 1) * 0.85;
   const rc = P(aX, roofY(2.2, 0.2), 2.2), lc = P(aX, roofY(3.05, 0.12), 3.05);
-  paths.sun = rpath([sun.position.clone(), rc]);
+  paths.sun = rpath([sun.position.clone(), P(lX, roofY(2.4, 0.2), 2.4)]); /* sunlight lands on the left-most panel showing */
   paths.pvHouse = rpath([rc, P(cxR, rc.y, 2.2), P(cxR, B + 1.8, 2.2)]);
   paths.pvBatt = rpath([rc, P(cxR, rc.y, 2.2), P(cxR, B + 0.5, 2.2), P(4.92, B + 0.5, 2.2), P(4.92, B + 0.5, zl)]);
   paths.pvGrid = rpath([lc, top.clone()]);
