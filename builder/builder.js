@@ -269,6 +269,26 @@
     it.sort(function (a, b) { return a[0] - b[0]; });
     return '<ol class="bdx-ms">' + it.map(function (m) { return '<li><span class="bdx-ms-y">Year ' + m[0] + '</span><div><b>' + m[1] + '</b><span class="bdx-ms-s">' + m[2] + '</span></div></li>'; }).join('') + '</ol><p class="bdx-alt-n">Illustrative estimate based on the assumptions below.</p>';
   }
+  var shownTab = null;
+  // soft swap: glide the height from the old panel to the new one, and fade/lift the content in (items stagger)
+  function softIn(el, fromH, big) {
+    var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion:reduce)').matches;
+    if (reduce || !el.animate) return;
+    if (el.__t) { clearTimeout(el.__t); }
+    el.style.transition = 'none'; el.style.height = ''; el.style.overflow = '';
+    var toH = el.offsetHeight;
+    if (fromH && Math.abs(fromH - toH) > 2) {
+      el.style.overflow = 'hidden'; el.style.height = fromH + 'px'; void el.offsetHeight;
+      el.style.transition = 'height .55s cubic-bezier(.3,.7,.2,1)'; el.style.height = toH + 'px';
+      el.__t = setTimeout(function () { el.style.height = ''; el.style.overflow = ''; el.style.transition = ''; }, 600);
+    }
+    var items = el.querySelectorAll('.bdx-ms li');
+    if (items.length) {
+      for (var i = 0; i < items.length; i++) items[i].animate([{ opacity: 0, transform: 'translateY(12px)' }, { opacity: 1, transform: 'none' }], { duration: 500, delay: (big ? 80 : 0) + i * 55, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    } else {
+      el.animate([{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], { duration: 450, delay: big ? 60 : 0, easing: 'cubic-bezier(.2,.8,.2,1)', fill: 'backwards' });
+    }
+  }
   function renderTabs(c) {
     var grp = $('[data-bd=chart]'), cw = $('.bdx-chartwrap'); if (!grp || !cw) return;
     if (c) lastCalc = c; if (!lastCalc) return;
@@ -276,12 +296,18 @@
     grp.setAttribute('role', 'tablist');
     tabs.forEach(function (b, i) { b.classList.toggle('bdx-seg-on', i === cur); b.setAttribute('role', 'tab'); b.setAttribute('tabindex', '0'); b.setAttribute('aria-selected', i === cur ? 'true' : 'false'); });
     if (!tabAlt) { tabAlt = document.createElement('div'); tabAlt.className = 'bdx-alt'; tabAlt.setAttribute('role', 'tabpanel'); cw.parentNode.insertBefore(tabAlt, cw.nextSibling); }
+    var wasChart = cw.style.display !== 'none', fromH = wasChart ? cw.offsetHeight : (tabAlt.style.display === 'none' ? 0 : tabAlt.offsetHeight);
+    var changed = shownTab !== cur, fresh = false;
     if (cur) {
-      if (cw.style.display !== 'none') tabAlt.style.minHeight = cw.offsetHeight + 'px';
       cw.style.display = 'none'; tabAlt.style.display = 'block';
       var h = cur === 1 ? yearsHtml(lastCalc) : milesHtml(lastCalc);
-      if (tabAlt.__h !== h) { var tw = $('.bdx-tw', tabAlt), st = tw ? tw.scrollTop : 0; tabAlt.innerHTML = h; tabAlt.__h = h; tw = $('.bdx-tw', tabAlt); if (tw) tw.scrollTop = st; }
-    } else { cw.style.display = ''; tabAlt.style.display = 'none'; }
+      if (tabAlt.__h !== h) { var tw = $('.bdx-tw', tabAlt), st = tw ? tw.scrollTop : 0; tabAlt.innerHTML = h; tabAlt.__h = h; tw = $('.bdx-tw', tabAlt); if (tw) tw.scrollTop = st; fresh = true; }
+      if ((changed || fresh) && shownTab !== null) softIn(tabAlt, fromH, changed);
+    } else {
+      cw.style.display = ''; tabAlt.style.display = 'none';
+      if (changed && shownTab !== null) softIn(cw, fromH, true);
+    }
+    shownTab = cur;
     moveTabSlider(false);
   }
   function pickTab(b) { var i = chartTabs().indexOf(b); if (i < 0 || i === (S.tab || 0)) return; S.tab = i; renderTabs(); }
