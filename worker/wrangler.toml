@@ -1,0 +1,18 @@
+name = "s2e-roof-api"
+main = "src/index.js"
+compatibility_date = "2024-11-01"
+
+# Create once:  npx wrangler kv namespace create S2E_KV   -> paste the id below
+[[kv_namespaces]]
+binding = "S2E_KV"
+id = "647c15c98d4f48f4b0c28cdc1e3b74fa"
+
+[vars]
+ALLOWED_ORIGINS = "https://sun-2-energy.webflow.io,https://sun2energy.co.uk,https://www.sun2energy.co.uk"
+DAILY_SOLAR_CAP = "300"
+DAILY_ADDRESS_CAP = "500"
+PER_IP_PER_HOUR = "30"
+
+# Secrets (never put values in this file):
+#   npx wrangler secret put GOOGLE_SERVER_KEY
+#   npx wrangler secret put IDEAL_POSTCODES_KEY
