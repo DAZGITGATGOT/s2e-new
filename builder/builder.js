@@ -644,6 +644,7 @@
       }
 
       function draw() {
+        if (live) blocks.forEach(function (g) { var m = calcFit(g).maj; if (m !== null) { if (g.lm !== undefined && g.lm !== m) g.flip = false; g.lm = m; } });
         var d = gdim(G), T = totals(), I = T.infos[cur], r = I.r, b = I.b, c = I.c;
         grid.setAttribute('transform', 'translate(' + G.x + ' ' + G.y + ') rotate(' + G.rot + ')');
         while (body.firstChild) body.removeChild(body.firstChild);
@@ -667,10 +668,10 @@
         var fe = q('fit'); fe.classList.toggle('rp-bad', r.fit < r.total);
         fe.textContent = (blocks.length > 1 ? 'This block: ' : '') + (r.fit === r.total ? r.fit + ' of ' + r.total + ' panels sit on the roof.' : r.fit + ' of ' + r.total + ' panels sit on the roof. Move or turn the grid so the red ones land on the roof.') + (blocks.length > 1 ? ' Total across all blocks: ' + T.n + ' panels.' : '');
         q('arrow').setAttribute('transform', 'rotate(' + b + ' 52 52)');
-        q('dir').textContent = N16[ai].charAt(0).toUpperCase() + N16[ai].slice(1);
+        q('dir').textContent = blocks.length > 1 ? 'Block ' + (cur + 1) + ' faces ' + N16[ai] : N16[ai].charAt(0).toUpperCase() + N16[ai].slice(1);
         q('deg').textContent = Math.round(b) + '° (' + A16[ai] + ')';
         q('fac').textContent = 'Counts as: ' + CATN[c] + ', about ' + Math.round(C.ROOF[c] * 100) + '% of south-facing output.';
-        var chips = blocks.map(function (g, i) { return '<button type="button" class="rp-chip' + (i === cur ? ' on' : '') + '" data-rp="sel' + i + '" aria-pressed="' + (i === cur) + '">Block ' + (i + 1) + ' · ' + T.infos[i].r.fit + '</button>'; }).join('');
+        var chips = blocks.map(function (g, i) { return '<button type="button" class="rp-chip' + (i === cur ? ' on' : '') + '" data-rp="sel' + i + '" aria-pressed="' + (i === cur) + '">Block ' + (i + 1) + ' · ' + T.infos[i].r.fit + (blocks.length > 1 ? ' · ' + A16[Math.round(T.infos[i].b / 22.5) % 16] : '') + '</button>'; }).join('');
         if (blocks.length < MAXB && planned() < MAXP) chips += '<button type="button" class="rp-chip rp-add" data-rp="add">+ Add another block</button>';
         if (blocks.length > 1) chips += '<button type="button" class="rp-chip rp-del" data-rp="rem">Remove this block</button>';
         q('blocks').innerHTML = chips;
