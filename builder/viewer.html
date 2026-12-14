@@ -366,7 +366,7 @@ function apply(c) {
   panels.forEach((p, i) => (p.visible = i < cfg.panels));
   batts.forEach((b, i) => (b.visible = i < cfg.batteries));
   fitFlows(cfg.panels, cfg.batteries);
-  offgrid.visible = !!cfg.offgrid;
+  offgrid.visible = false; /* backup gateway hidden for illustration: the power-cut flow runs battery to house */
   const lk = LOOKS[cfg.look], md = cfg.mode === 'day' ? { ...lk.day, sun: 1, win: 0, lamp: 0 } : MODES[cfg.mode], hasPV = cfg.panels > 0, hasB = cfg.batteries > 0;
   stage.style.background = md.bg; document.body.style.background = md.bg;
   const on = {};
@@ -374,7 +374,7 @@ function apply(c) {
   if (cfg.mode === 'offpeak') { if (hasB) on.gridBatt = 1; else on.gridHouse = 1; }
   if (cfg.mode === 'peak') { if (hasB) on.battHouse = 1; else on.gridHouse = 1; }
   const powered = cfg.mode !== 'outage' || (cfg.offgrid && hasB);
-  if (cfg.mode === 'outage' && powered) { on.battHouse = 1; on.gateHouse = 1; }
+  if (cfg.mode === 'outage' && powered) { on.battHouse = 1; }
   for (const k in flows) flows[k].target = on[k] ? 1 : 0;
   mat.led.emissiveIntensity = hasB ? (cfg.mode === 'peak' || cfg.mode === 'outage' ? 1.4 : 0.6) : 0;
   key.position.set(...(md.kp || lk.day.kp));
