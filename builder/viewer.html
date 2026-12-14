@@ -263,7 +263,7 @@ ctx.visible = false;
 /* ---------- sun glow and energy cables (option A1 style) ---------- */
 const glowTex = tex(128, 128, (g, w, hh) => { const r = g.createRadialGradient(w / 2, hh / 2, 0, w / 2, hh / 2, w / 2); r.addColorStop(0, 'rgba(255,250,200,1)'); r.addColorStop(0.25, 'rgba(255,230,140,0.55)'); r.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = r; g.fillRect(0, 0, w, hh); });
 const sunMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 1, depthWrite: false });
-const sun = new THREE.Sprite(sunMat); sun.scale.set(7, 7, 1); sun.position.set(6, 13, 8); scene.add(sun);
+const sun = new THREE.Sprite(sunMat); sun.scale.set(7, 7, 1); sun.position.set(-6, 13, 8); scene.add(sun);
 const P = (x, y, z) => new THREE.Vector3(x, y, z);
 const roofY = (z, lift) => B + H + 1.35 + (1.95 - z) * (R / half) + 0.108 + lift;
 const cxR = W / 2 + 0.1, cxL = W / 2 + 0.05, cxB = 4.74, cz = D / 2 + 0.1;
@@ -337,11 +337,11 @@ ctx.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = tru
 
 /* ---------- looks and scenarios ---------- */
 const LOOKS = {
-  detail: { ctx: false, env: 0.4, exp: 1.05, day: { key: 2.3, hemi: 0.85, kc: 0xffffff, kp: [4, 7, 5], bg: 'linear-gradient(#dcedf3 0%, #f4fbfb 70%)' }, hs: 0xffffff, hg: 0xd8d2c4,
+  detail: { ctx: false, env: 0.4, exp: 1.05, day: { key: 2.3, hemi: 0.85, kc: 0xffffff, kp: [-4, 7, 5], bg: 'linear-gradient(#dcedf3 0%, #f4fbfb 70%)' }, hs: 0xffffff, hg: 0xd8d2c4,
     cap: '<b>1 · Detailed home.</b> Same scene and camera, but the house itself is far more convincing: mixed brick with a darker base course, slate with real relief, white window frames with bars and glass that reflects the sky, a panelled door with lanterns, bargeboards, chimney pots and a pole with insulators. Cables are now the A1 glowing lights.' },
-  garden: { ctx: true, env: 0.5, exp: 1.05, day: { key: 2.4, hemi: 0.9, kc: 0xfff4e0, kp: [5, 8, 6], bg: 'linear-gradient(#a8d2e8 0%, #d8edf3 52%, #eef7f4 100%)' }, hs: 0xdfeefa, hg: 0x9aa884,
+  garden: { ctx: true, env: 0.5, exp: 1.05, day: { key: 2.4, hemi: 0.9, kc: 0xfff4e0, kp: [-5, 8, 6], bg: 'linear-gradient(#a8d2e8 0%, #d8edf3 52%, #eef7f4 100%)' }, hs: 0xdfeefa, hg: 0x9aa884,
     cap: '<b>2 · Home in its street.</b> Everything from option 1, plus a real setting: lawn, flower beds and shrubs, boundary hedge and fencing, a driveway, pavement, kerb and road, and trees. Customers see a home like their own, not a model on a tile.' },
-  golden: { ctx: true, env: 0.55, exp: 1.1, day: { key: 3.1, hemi: 0.6, kc: 0xffc78f, kp: [13, 5.5, 9], bg: 'linear-gradient(#f2b987 0%, #fbdcb8 42%, #f6efe0 100%)' }, hs: 0xffe4c4, hg: 0x8a7a5a,
+  golden: { ctx: true, env: 0.55, exp: 1.1, day: { key: 3.1, hemi: 0.6, kc: 0xffc78f, kp: [-13, 5.5, 9], bg: 'linear-gradient(#f2b987 0%, #fbdcb8 42%, #f6efe0 100%)' }, hs: 0xffe4c4, hg: 0x8a7a5a,
     cap: '<b>3 · Golden hour.</b> Option 2 lit by a low warm sun: long soft shadows across the lawn, warm light on the brick and a peach sky. The most emotional of the three, and the one that sells the idea of free energy at the end of the day.' },
 };
 const MODES = {
