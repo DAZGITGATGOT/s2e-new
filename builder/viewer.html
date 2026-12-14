@@ -235,7 +235,7 @@ const mid = top.clone().lerp(attach, 0.5); mid.y -= 0.7;
 stage.setObject(model);
 stage._controls.target.set(-0.5, 3.6, 0.5);
 stage._camera.position.set(16.27, 8.92, 19.33);
-stage._controls.minDistance = 10; stage._controls.maxDistance = 40; stage._controls.maxPolarAngle = Math.PI * 0.48;
+stage._controls.enableZoom = false; stage._controls.enablePan = false; /* rotate only */ stage._controls.minDistance = 10; stage._controls.maxDistance = 40; stage._controls.maxPolarAngle = Math.PI * 0.48;
 stage._controls.update();
 
 /* ---------- street and garden (looks 2 and 3) ---------- */
