@@ -182,7 +182,16 @@ box('door_panel_top', 0.8, 0.7, 0.03, mat.door, 0, B + 1.1, D / 2 + 0.1);
 box('door_handle', 0.04, 0.16, 0.06, mat.brass, 0.38, B + 1.15, D / 2 + 0.12);
 box('letterbox', 0.32, 0.07, 0.04, mat.brass, 0, B + 1.25, D / 2 + 0.11);
 box('door_frame', 1.3, 2.45, 0.08, mat.trim, 0, B + 1.2, D / 2 + 0.01);
-[-1.5, 1.5].forEach((x, i) => { box('lantern_body_' + i, 0.2, 0.32, 0.2, mat.gutter, x, B + 2.2, D / 2 + 0.12); box('lantern_glass_' + i, 0.14, 0.24, 0.14, mat.lamp, x, B + 2.2, D / 2 + 0.13); });
+const lampGlowTex = tex(128, 128, (g, w, hh) => { const r = g.createRadialGradient(w / 2, hh / 2, 0, w / 2, hh / 2, w / 2); r.addColorStop(0, 'rgba(255,214,150,1)'); r.addColorStop(0.35, 'rgba(255,190,110,.45)'); r.addColorStop(1, 'rgba(255,170,90,0)'); g.fillStyle = r; g.fillRect(0, 0, w, hh); });
+const lampGlow = [];
+[-1.5, 1.5].forEach((x, i) => {
+  box('lantern_back_' + i, 0.2, 0.36, 0.04, mat.gutter, x, B + 2.2, D / 2 + 0.04);
+  box('lantern_top_' + i, 0.2, 0.04, 0.2, mat.gutter, x, B + 2.2 + 0.19, D / 2 + 0.14);
+  box('lantern_base_' + i, 0.2, 0.04, 0.2, mat.gutter, x, B + 2.2 - 0.19, D / 2 + 0.14);
+  box('lantern_glass_' + i, 0.15, 0.34, 0.15, mat.lamp, x, B + 2.2, D / 2 + 0.14);
+  const gs = new THREE.Sprite(new THREE.SpriteMaterial({ map: lampGlowTex, color: 0xffffff, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
+  gs.name = 'lantern_glow_' + i; gs.scale.set(1.9, 1.9, 1); gs.position.set(x, B + 2.2, D / 2 + 0.5); model.add(gs); lampGlow.push(gs);
+});
 
 const cols = [3, 4, 2, 5, 1, 6, 0, 7], panels = [];
 cols.forEach((c) => [-0.95, 0.85].forEach((z, r) => {
@@ -402,6 +411,7 @@ const t0 = performance.now(); let tp = 0;
   mat.win.emissiveIntensity += (target.win - mat.win.emissiveIntensity) * k;
   mat.win.color.lerp(target.winc, k);
   mat.lamp.emissiveIntensity += (target.lamp - mat.lamp.emissiveIntensity) * k;
+  lampGlow.forEach((g) => { g.material.opacity += (Math.min(1, target.lamp / 2.2) * 0.75 - g.material.opacity) * k; });
   if (groundShadow) groundShadow.material.opacity += (target.shadow * SHADOW_OP - groundShadow.material.opacity) * k;
   if (!target.shadow && key.castShadow && (!groundShadow || groundShadow.material.opacity < 0.01)) key.castShadow = false;
   for (const f of Object.values(flows)) {
