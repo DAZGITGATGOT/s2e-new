@@ -383,10 +383,10 @@
       var sat = $('.bdx-sat'), right = $('.bdx-pc-r'), pform = $('#bd-postcode-form');
       if (!sat || !right || !pform) return;
       var NS = 'http://www.w3.org/2000/svg';
-      var VW = 960, VH = 480, RC = { x: 480, y: 238 }, RW = 504, RH = 250, ROT = -14;
+      var VW = 960, VH = 480, RC = { x: 480, y: 224 }, RW = 504, RH = 290, ROT = -14;
       var cR = Math.cos(ROT * Math.PI / 180), sR = Math.sin(ROT * Math.PI / 180);
-      var PW = 62, PH = 42, GAP = 3, PX_M = 36;
-      var G = { x: 452, y: 306, rot: 0, cols: 5, rows: 2, flip: false };
+      var PW = 42, PH = 62, GAP = 3, PX_M = 36;
+      var G = { x: 470, y: 301, rot: 0, cols: 5, rows: 2, flip: false };
       var found = false, confirmed = false;
       var el = function (n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
       var rad = function (d) { return d * Math.PI / 180; };
@@ -536,7 +536,7 @@
         r.list.forEach(function (p) {
           var pg = el('g', {}, body);
           el('rect', { x: p.x0, y: p.y0, width: PW, height: PH, rx: 2, fill: p.ok ? '#1d2c52' : '#8a2f2b', stroke: p.ok ? '#e4edf2' : '#ffc2b8', 'stroke-width': '1.4' }, pg);
-          el('path', { d: 'M' + (p.x0 + PW / 3) + ' ' + p.y0 + 'V' + (p.y0 + PH) + 'M' + (p.x0 + 2 * PW / 3) + ' ' + p.y0 + 'V' + (p.y0 + PH) + 'M' + p.x0 + ' ' + (p.y0 + PH / 2) + 'H' + (p.x0 + PW), stroke: 'rgba(255,255,255,.22)', 'stroke-width': '.8' }, pg);
+          el('path', { d: 'M' + (p.x0 + PW / 2) + ' ' + p.y0 + 'V' + (p.y0 + PH) + 'M' + p.x0 + ' ' + (p.y0 + PH / 3) + 'H' + (p.x0 + PW) + 'M' + p.x0 + ' ' + (p.y0 + 2 * PH / 3) + 'H' + (p.x0 + PW), stroke: 'rgba(255,255,255,.22)', 'stroke-width': '.8' }, pg);
         });
         ring.setAttribute('x', -d.w / 2 - 5); ring.setAttribute('y', -d.h / 2 - 5); ring.setAttribute('width', d.w + 10); ring.setAttribute('height', d.h + 10);
         stem.setAttribute('x1', 0); stem.setAttribute('x2', 0); stem.setAttribute('y1', -d.h / 2 - 5); stem.setAttribute('y2', -d.h / 2 - 28);
@@ -604,7 +604,7 @@
       var input = $('input', pform), btn = $('.bdx-pc-b', pform);
       function reset() {
         found = false; confirmed = false; ctl.hidden = true; wrap.classList.add('rp-off'); hint.style.opacity = 1; err.hidden = true;
-        G = { x: 452, y: 306, rot: 0, cols: 5, rows: 2, flip: false }; if (tag) tag.textContent = 'Example roof';
+        G = { x: 470, y: 301, rot: 0, cols: 5, rows: 2, flip: false }; if (tag) tag.textContent = 'Example roof';
         if (cap1) cap1.textContent = 'Example roof'; if (cap2) cap2.textContent = 'Enter your postcode to try it';
         q('done').hidden = true; draw(); if (input) { input.value = ''; input.focus(); }
       }
