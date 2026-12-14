@@ -170,7 +170,6 @@ const wins = [];
   wins.push(box('window_' + i, 1.2, 1.3, 0.08, mat.win, x, B + y, D / 2 + 0.07));
   box('window_mullion_v_' + i, 0.05, 1.3, 0.05, mat.trim, x, B + y, D / 2 + 0.12);
   box('window_mullion_h_' + i, 1.2, 0.05, 0.05, mat.trim, x, B + y + 0.2, D / 2 + 0.12);
-  box('window_vent_' + i, 0.5, 0.05, 0.06, mat.trim, x + 0.38, B + y + 0.55, D / 2 + 0.12);
 });
 [[-1.6, 1.6], [1.6, 1.6], [-1.6, 3.9], [1.6, 3.9]].forEach(([z, y], i) => {
   box('side_window_frame_' + i, 0.1, 1.5, 1.4, mat.trim, -W / 2 - 0.03, B + y, z);
