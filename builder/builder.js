@@ -113,14 +113,17 @@
     var chartGrp = $('[data-bd=chart]');
     ['ev', 'ev2', 'hp'].forEach(function (id) {
       var el = $('[data-bd=' + id + ']'); if (!el) return;
-      el.style.transition = 'background-color .25s, color .25s'; el.style.background = S[id] ? '#06343a' : 'transparent'; el.style.color = S[id] ? '#f4fbfb' : '';
+      el.style.transition = 'background-color .25s ease, color .25s ease, border-color .25s ease';
+      el.style.backgroundColor = S[id] ? 'rgba(6,52,58,1)' : 'rgba(6,52,58,0)';
+      el.style.color = S[id] ? '#f4fbfb' : '#06343a';
       var bx = $('.bdx-box', el);
       if (bx) {
-        bx.style.transition = 'background-color .25s, border-color .25s';
+        bx.style.transition = 'background-color .25s ease, border-color .25s ease, background-size .25s ease';
         bx.style.backgroundColor = S[id] ? '#eafd52' : 'transparent';
         bx.style.borderColor = S[id] ? '#eafd52' : '';
-        bx.style.backgroundImage = S[id] ? "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%2306343a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")" : 'none';
-        bx.style.backgroundSize = '100% 100%';
+        bx.style.backgroundRepeat = 'no-repeat'; bx.style.backgroundPosition = 'center';
+        bx.style.backgroundImage = "url(\"data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3.5 8.5l3 3 6-6.5' fill='none' stroke='%2306343a' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E\")";
+        bx.style.backgroundSize = S[id] ? '100% 100%' : '0% 0%';
       }
       el.setAttribute('aria-pressed', S[id]);
     });
