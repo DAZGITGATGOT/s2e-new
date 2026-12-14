@@ -102,6 +102,69 @@
       if (leaves[0]) leaves[0].textContent = want.label; if (leaves[1]) leaves[1].textContent = want.value;
       r.style.top = want.p + 'px';
     });
+    chartFx(svg, c, YA);
+  }
+
+  // ---- chart polish: gradient fill, end markers, draw-on reveal, hover/touch scrubber
+  var fx = null;
+  function chartFx(svg, c, YA) {
+    var box = svg.parentNode; if (!box) return;
+    var NS = 'http://www.w3.org/2000/svg', Y = c.years;
+    if (!fx) {
+      fx = { box: box, svg: svg, played: false };
+      var css = document.createElement('style');
+      css.textContent = '#bd-chart{cursor:crosshair;touch-action:pan-y}.s2e-dot{position:absolute;width:14px;height:14px;box-sizing:border-box;border-radius:50%;transform:translate(-50%,-50%);background:#fff;border:3px solid #06343a;pointer-events:none;z-index:2}.s2e-dot.a{border-color:#00c97a}.s2e-end::after{content:"";position:absolute;inset:-9px;border-radius:50%;border:2px solid rgba(0,201,122,.55);animation:s2ePing 2.4s ease-out infinite}@keyframes s2ePing{0%{transform:scale(.55);opacity:.9}100%{transform:scale(1.5);opacity:0}}.s2e-sline{position:absolute;top:0;bottom:0;width:0;border-left:1.5px dashed rgba(6,52,58,.4);pointer-events:none;z-index:1}.s2e-tip{font-style:normal;position:absolute;top:10px;padding:12px 16px;border-radius:20px;background:rgba(6,52,58,.95);color:#f4fbfb;font-size:13px;line-height:1.55;white-space:nowrap;pointer-events:none;z-index:3}.s2e-tip b{display:block;font-size:11.5px;letter-spacing:.08em;text-transform:uppercase;color:rgba(244,251,251,.7);margin-bottom:2px}.s2e-tip em{font-style:normal;color:#eafd52;font-weight:800}.s2e-hint{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);padding:6px 12px;border-radius:999px;background:rgba(255,255,255,.85);border:1px solid rgba(6,52,58,.14);font-size:12px;color:#06343a;pointer-events:none;transition:opacity .4s;white-space:nowrap}@media (prefers-reduced-motion:reduce){.s2e-end::after{animation:none;opacity:0}}';
+      document.head.appendChild(css);
+      var defs = document.createElementNS(NS, 'defs');
+      defs.innerHTML = '<linearGradient id="s2eArea" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#28bec8" stop-opacity=".1"/><stop offset="1" stop-color="#00e68a" stop-opacity=".42"/></linearGradient><linearGradient id="s2eAfter" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#03636a"/><stop offset="1" stop-color="#00b97a"/></linearGradient>';
+      svg.insertBefore(defs, svg.firstChild);
+      var grid = '';
+      [.25, .5, .75].forEach(function (g) { var y = (280 - g * 268).toFixed(1); grid += '<path d="M0 ' + y + 'H1000" stroke="rgba(6,52,58,.09)" stroke-width="1" vector-effect="non-scaling-stroke" fill="none"/>'; });
+      var gg = document.createElementNS(NS, 'g'); gg.innerHTML = grid; svg.insertBefore(gg, defs.nextSibling);
+      var poly = $('polygon', svg), pls = $$('polyline', svg), ln = $$('line', svg);
+      if (poly) poly.setAttribute('fill', 'url(#s2eArea)'), poly.removeAttribute('fill-opacity');
+      pls.forEach(function (pl) { pl.setAttribute('stroke-linecap', 'round'); pl.setAttribute('stroke-linejoin', 'round'); });
+      if (pls[1]) pls[1].setAttribute('stroke', 'url(#s2eAfter)');
+      if (ln[1]) { ln[1].setAttribute('stroke', 'rgba(6,52,58,.28)'); ln[1].setAttribute('stroke-width', '1'); }
+      if (ln[2]) ln[2].setAttribute('stroke-opacity', '0');
+      var mk = function (cls) { var d = document.createElement('i'); d.className = cls; box.appendChild(d); return d; };
+      fx.endB = mk('s2e-dot'); fx.endA = mk('s2e-dot a s2e-end');
+      fx.endB.style.left = fx.endA.style.left = '100%';
+      fx.sl = mk('s2e-sline'); fx.dB = mk('s2e-dot'); fx.dA = mk('s2e-dot a'); fx.tip = mk('s2e-tip');
+      fx.hint = mk('s2e-hint'); fx.hint.textContent = 'Move over the chart to see any year';
+      [fx.sl, fx.dB, fx.dA, fx.tip].forEach(function (e) { e.style.display = 'none'; });
+      var hide = function () {
+        [fx.sl, fx.dB, fx.dA, fx.tip].forEach(function (e) { e.style.display = 'none'; });
+        var pl = $('.bdx-paylab'); if (pl) pl.style.opacity = '';
+      };
+      var move = function (e) {
+        if (!fx.c) return;
+        var r = box.getBoundingClientRect(), f = Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)), n = Math.round(f * 20), Yc = fx.c.years;
+        var before = n ? Yc[n - 1].cumBefore : 0, saved = n ? Yc[n - 1].cum : 0, after = before - saved, mx = fx.max, x = n / 20 * 100;
+        fx.sl.style.left = x + '%'; fx.dB.style.left = fx.dA.style.left = x + '%';
+        fx.dB.style.top = (fx.YA(before) / 280 * 100) + '%'; fx.dA.style.top = (fx.YA(after) / 280 * 100) + '%';
+        var cover = fx.c.payback && n >= Math.ceil(fx.c.payback);
+        fx.tip.innerHTML = '<b>' + (n ? 'Year ' + n : 'Today') + '</b>Without solar <em>' + gbp(before) + '</em><br>With Sun2Energy <em>' + gbp(after) + '</em><br>Saved so far <em>' + gbp(saved) + '</em>' + (cover ? '<br>✓ Savings have covered the system cost' : '');
+        fx.tip.style.left = x + '%'; fx.tip.style.transform = x > 62 ? 'translateX(calc(-100% - 14px))' : 'translateX(14px)';
+        [fx.sl, fx.dB, fx.dA, fx.tip].forEach(function (e) { e.style.display = ''; });
+        fx.hint.style.opacity = '0';
+        var pl = $('.bdx-paylab'); if (pl) pl.style.opacity = '0';
+      };
+      box.addEventListener('pointermove', move); box.addEventListener('pointerdown', move);
+      box.addEventListener('pointerleave', hide); box.addEventListener('pointercancel', hide);
+      var reduce = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+      var play = function () {
+        if (fx.played) return; fx.played = true;
+        if (reduce || !svg.animate) return;
+        svg.animate([{ clipPath: 'inset(0 100% 0 0)' }, { clipPath: 'inset(0 0 0 0)' }], { duration: 1500, easing: 'cubic-bezier(.3,.7,.2,1)' });
+        [fx.endA, fx.endB].concat($$('.bdx-cl2'), [$('.bdx-paylab')]).forEach(function (el) { if (el && el.animate) el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 500, delay: 1100, easing: 'ease-out', fill: 'backwards' }); });
+      };
+      if ('IntersectionObserver' in window) { var io = new IntersectionObserver(function (en) { if (en[0].isIntersecting) { play(); io.disconnect(); } }, { threshold: .4 }); io.observe(box); } else play();
+    }
+    fx.c = c; fx.YA = YA;
+    var last = Y[19];
+    fx.endB.style.top = (YA(last.cumBefore) / 280 * 100) + '%';
+    fx.endA.style.top = (YA(last.cumBefore - last.cum) / 280 * 100) + '%';
   }
 
   function render() {
