@@ -43,6 +43,7 @@ try {
 const M = (name, color, o = {}) => Object.assign(new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o }), { name });
 const PM = (name, color, o = {}) => Object.assign(new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, metalness: 0, ...o }), { name });
 const tex = (w, hh, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; draw(c.getContext('2d'), w, hh); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
+mat.win.map = tex(8, 128, (g, w, hh) => { const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, '#b4def0'); gr.addColorStop(0.5, '#8cc4e4'); gr.addColorStop(0.5, '#5f9fcb'); gr.addColorStop(1, '#4388b8'); g.fillStyle = gr; g.fillRect(0, 0, w, hh); }); mat.win.map.wrapS = mat.win.map.wrapT = THREE.ClampToEdgeWrapping; mat.win.map.repeat.set(1, 1); mat.win.needsUpdate = true;
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
 
 /* ---------- textures ---------- */
@@ -113,7 +114,7 @@ const mat = {
   battDark: M('battery_panel', 0x1d2326, { roughness: 0.4 }),
   led: M('battery_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.6 }),
   box: M('offgrid_box', 0x03636a, { roughness: 0.5 }),
-  win: PM('window_glass', 0xaed9e8, { roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xffd39a, emissiveIntensity: 0 }),
+  win: PM('window_glass', 0xffffff, { roughness: 0.3, metalness: 0, clearcoat: 0.25, clearcoatRoughness: 0.2, emissive: 0xffd39a, emissiveIntensity: 0 }),
   door: PM('door', 0x06343a, { roughness: 0.35, clearcoat: 0.6 }),
   brass: M('brass', 0xc9a24b, { roughness: 0.3, metalness: 0.7 }),
   lamp: M('lantern_glass', 0xf4e8cf, { emissive: 0xffd39a, emissiveIntensity: 0 }),
@@ -377,7 +378,7 @@ function apply(c) {
   for (const k in flows) flows[k].target = on[k] ? 1 : 0;
   mat.led.emissiveIntensity = hasB ? (cfg.mode === 'peak' || cfg.mode === 'outage' ? 1.4 : 0.6) : 0;
   key.position.set(...(md.kp || lk.day.kp));
-  target = { key: md.key, hemi: md.hemi, kc: new THREE.Color(md.kc), sun: md.sun, win: powered ? md.win : 0, lamp: powered ? md.lamp : 0, shadow: cfg.mode === 'day' ? 1 : 0, winc: new THREE.Color(cfg.mode === 'day' ? 0xaed9e8 : 0x2a3a46) };
+  target = { key: md.key, hemi: md.hemi, kc: new THREE.Color(md.kc), sun: md.sun, win: powered ? md.win : 0, lamp: powered ? md.lamp : 0, shadow: cfg.mode === 'day' ? 1 : 0, winc: new THREE.Color(cfg.mode === 'day' ? 0xffffff : 0x2a3a46) };
   if (cfg.mode === 'day') key.castShadow = true;
   document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === cfg.mode ? 'true' : 'false'));
 }
