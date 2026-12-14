@@ -370,6 +370,7 @@
       cw.style.display = ''; tabAlt.style.display = 'none';
       if (changed && shownTab !== null) softIn(cw, fromH, true);
     }
+    ['.bdx-axis', '.bdx-legend', '.bdx-fc-l .bdx-note'].forEach(function (q) { var e = $(q); if (e) e.style.display = cur ? 'none' : ''; });
     shownTab = cur;
     moveTabSlider(false);
   }
