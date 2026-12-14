@@ -17,7 +17,7 @@
 
   function post() {
     var f = $('#bd-viewer'); if (!f || !f.contentWindow) return;
-    f.contentWindow.postMessage({ type: 's2e-config', config: { panels: S.panels, batteries: S.batt, offgrid: S.offgrid && S.batt > 0, mode: S.mode } }, '*');
+    f.contentWindow.postMessage({ type: 's2e-config', config: { panels: S.panels, batteries: S.batt, offgrid: S.offgrid && S.batt > 0, ev: !!(S.ev || S.ev2), mode: S.mode } }, '*');
   }
   window.addEventListener('message', function (e) { if (e.data && e.data.type === 's2e-ready') { viewerReady = true; post(); } });
   var vf = $('#bd-viewer'); if (vf) vf.addEventListener('load', post);

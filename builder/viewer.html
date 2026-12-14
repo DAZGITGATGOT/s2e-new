@@ -208,10 +208,11 @@ mat.evBody = PM('ev_shell', 0xf4f5f6, { roughness: 0.38, clearcoat: 0.5, clearco
 mat.evDark = PM('ev_face', 0x12181b, { roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
 mat.evRubber = M('ev_cable', 0x1b1d1f, { roughness: 0.6 });
 const offgrid = new THREE.Group(); offgrid.name = 'ev_charger';
-offgrid.position.set(W / 2 + 0.09, B + 2.2, -0.9);
+offgrid.position.set(W / 2 + 0.09, B + 1.5, -0.9);
 const evBody = rbox(0.46, 0.64, 0.16, 0.11, mat.evBody); evBody.name = 'ev_shell';
 const evFace = rbox(0.38, 0.54, 0.02, 0.08, mat.evDark, 0.004); evFace.name = 'ev_face'; evFace.position.x = 0.088;
-const evBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.26), mat.led); evBar.name = 'ev_light_bar'; evBar.position.set(0.103, 0.17, 0);
+const mat.evLed = M('ev_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.35 });
+const evBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.26), mat.evLed); evBar.name = 'ev_light_bar'; evBar.position.set(0.103, 0.17, 0);
 const evAcc = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.018, 0.12), mat.box); evAcc.name = 'ev_accent'; evAcc.position.set(0.1, 0.07, 0);
 const evHolster = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.06, 20), mat.evDark); evHolster.name = 'ev_holster'; evHolster.rotation.z = Math.PI / 2; evHolster.position.set(0.12, -0.16, 0.1);
 const evPlug = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.11, 6, 12), mat.evRubber); evPlug.name = 'ev_connector'; evPlug.rotation.z = Math.PI / 2; evPlug.position.set(0.17, -0.16, 0.1);
@@ -351,7 +352,7 @@ const MODES = {
   peak: { bg: 'linear-gradient(#1d3b4a 0%, #3f6f73 55%, #8c8a7e 100%)', key: 0.9, hemi: 0.5, kc: 0xffc2a6, kp: null, sun: 0, win: 0.6, lamp: 2.2 },
   outage: { bg: 'linear-gradient(#020f11 0%, #041f22 70%, #08333a 100%)', key: 0.2, hemi: 0.22, kc: 0x8f9bb3, kp: null, sun: 0, win: 0.55, lamp: 2.2 },
 };
-let cfg = { panels: 10, batteries: 1, offgrid: false, mode: 'day', look: 'detail' }, target = {};
+let cfg = { panels: 10, batteries: 1, offgrid: false, ev: false, mode: 'day', look: 'detail' }, target = {};
 function setLook(name) {
   const lk = LOOKS[name]; cfg.look = name;
   ctx.visible = lk.ctx;
@@ -367,7 +368,8 @@ function apply(c) {
   panels.forEach((p, i) => (p.visible = i < cfg.panels));
   batts.forEach((b, i) => (b.visible = i < cfg.batteries));
   fitFlows(cfg.panels, cfg.batteries);
-  offgrid.visible = false; /* backup gateway hidden for illustration: the power-cut flow runs battery to house */
+  offgrid.visible = !!cfg.ev; /* EV charger shows when the visitor has one or two EVs */
+  mat.evLed.emissiveIntensity = cfg.mode === 'offpeak' ? 1.6 : 0.35; /* EVs charge overnight */
   const lk = LOOKS[cfg.look], md = cfg.mode === 'day' ? { ...lk.day, sun: 1, win: 0, lamp: 0 } : MODES[cfg.mode], hasPV = cfg.panels > 0, hasB = cfg.batteries > 0;
   stage.style.background = md.bg; document.body.style.background = md.bg;
   const on = {};
