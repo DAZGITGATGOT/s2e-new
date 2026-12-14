@@ -211,7 +211,7 @@ const offgrid = new THREE.Group(); offgrid.name = 'ev_charger';
 offgrid.position.set(W / 2 + 0.09, B + 1.5, -0.9);
 const evBody = rbox(0.46, 0.64, 0.16, 0.11, mat.evBody); evBody.name = 'ev_shell';
 const evFace = rbox(0.38, 0.54, 0.02, 0.08, mat.evDark, 0.004); evFace.name = 'ev_face'; evFace.position.x = 0.088;
-const mat.evLed = M('ev_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.35 });
+mat.evLed = M('ev_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.35 });
 const evBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.26), mat.evLed); evBar.name = 'ev_light_bar'; evBar.position.set(0.103, 0.17, 0);
 const evAcc = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.018, 0.12), mat.box); evAcc.name = 'ev_accent'; evAcc.position.set(0.1, 0.07, 0);
 const evHolster = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.06, 20), mat.evDark); evHolster.name = 'ev_holster'; evHolster.rotation.z = Math.PI / 2; evHolster.position.set(0.12, -0.16, 0.1);
