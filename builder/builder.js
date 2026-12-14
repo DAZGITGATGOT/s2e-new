@@ -377,7 +377,7 @@
   // capture default figure elements once (default state text on the page)
   track('saving', '£1,090'); track('net', '£19,437'); track('total', '£30,757');
   render(); sched();
-  // ---- roof planner (DEMO: sample roof for any postcode; live version swaps in real address + satellite imagery)
+  // ---- roof planner (live: postcode > address > Google satellite + Solar API roof data; falls back to a sample roof)
   try {
     (function () {
       var sat = $('.bdx-sat'), right = $('.bdx-pc-r'), pform = $('#bd-postcode-form');
@@ -388,6 +388,7 @@
       var PW = 42, PH = 62, GAP = 3, PX_M = 36;
       var G = { x: 470, y: 301, rot: 0, cols: 5, rows: 2, flip: false };
       var found = false, confirmed = false;
+      var live = false, segs = [], liveData = null, mpp = 0.05, MZ = 21, cen = { lat: 0, lng: 0 }, authBad = false;
       var el = function (n, a, p) { var e = document.createElementNS(NS, n); for (var k in a) e.setAttribute(k, a[k]); if (p) p.appendChild(e); return e; };
       var rad = function (d) { return d * Math.PI / 180; };
       var norm = function (d) { d = ((d % 360) + 360) % 360; return d; };
@@ -398,6 +399,7 @@
       // ---- styles
       var css = document.createElement('style');
       css.textContent = '.rp-wrap{position:absolute;left:0;top:0;right:0;bottom:48px;touch-action:none}.rp-wrap svg{display:block;width:100%;height:100%}.rp-hint{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);background:rgba(244,251,251,.94);color:#06343a;font-size:13px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;padding:9px 16px;border-radius:999px;box-shadow:0 8px 24px -10px rgba(6,52,58,.5);pointer-events:none;white-space:nowrap;transition:opacity .3s}.rp-grid{cursor:grab}.rp-grid:focus{outline:none}.rp-grid:focus-visible .rp-ring{stroke:#eafd52;stroke-width:3}.rp-off .rp-grid{pointer-events:none;opacity:.55}.rp-ctl{display:flex;flex-direction:column;gap:14px;margin-top:6px}.rp-ctl[hidden]{display:none}.rp-found{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;border-radius:20px;background:#fff;border:1px solid rgba(6,52,58,.12)}.rp-found b{display:block;font-size:15px;color:#06343a}.rp-found small{display:block;font-size:12.5px;line-height:1.45;color:rgba(6,52,58,.7);margin-top:2px}.rp-dot{flex:none;width:10px;height:10px;margin-top:5px;border-radius:50%;background:#00c97a;box-shadow:0 0 0 4px rgba(0,201,122,.18)}.rp-step{display:flex;flex-wrap:wrap;gap:4px 10px;align-items:baseline;font-size:15px;font-weight:800;color:#06343a;margin-top:4px}.rp-step small{flex-basis:100%;font-weight:400;font-size:13px;line-height:1.45;color:rgba(6,52,58,.7)}.rp-k{display:inline-flex;width:22px;height:22px;border-radius:50%;background:#06343a;color:#eafd52;font-size:12px;align-items:center;justify-content:center}.rp-row{display:flex;justify-content:space-between;align-items:center;font-size:14px;color:#06343a}.rp-st{display:flex;align-items:center;gap:6px}.rp-st output{min-width:44px;text-align:center;font-weight:800}.rp-st button,.rp-flip{cursor:pointer;font:inherit;color:#06343a;background:#fff;border:1px solid rgba(6,52,58,.35);transition:background-color .2s}.rp-st button{width:34px;height:34px;border-radius:50%;font-size:18px;line-height:1;padding:0}.rp-st button:hover,.rp-flip:hover{background:rgba(6,52,58,.07)}.rp-st button:disabled{opacity:.35;cursor:not-allowed}.rp-fit{font-size:13px;line-height:1.45;color:rgba(6,52,58,.78)}.rp-fit.rp-bad{color:#9a2b1f}.rp-dial{display:flex;gap:16px;align-items:center}.rp-dial svg{flex:none;width:104px;height:104px}.rp-dial p{margin:0;font-size:13.5px;line-height:1.5;color:rgba(6,52,58,.8)}.rp-dial b{color:#06343a;font-size:16px}.rp-flip{margin-top:8px;padding:7px 14px;border-radius:999px;font-size:13px}.rp-go{cursor:pointer}.rp-go[aria-disabled=true]{opacity:.4;pointer-events:none}.rp-done{font-size:13.5px;line-height:1.5;color:#03565c;font-weight:700}.rp-err{font-size:13px;color:#9a2b1f;margin-top:8px}.rp-reset{align-self:flex-start;background:none;border:0;padding:0;font:inherit;font-size:13px;color:#03565c;text-decoration:underline;cursor:pointer}';
+      css.textContent += '.rp-map{position:absolute;left:0;top:0;right:0;bottom:0;display:none;z-index:0}.rp-live .rp-map{display:block}.rp-wrap svg{position:relative;z-index:1}.rp-live svg{pointer-events:none}.rp-live .rp-grid{pointer-events:all}.rp-live-ui .rp-flip{display:none}.rp-pick{margin-top:12px}.rp-pick[hidden]{display:none}.rp-pick p{margin:0 0 8px;font-size:14px;font-weight:800;color:#06343a}.rp-list{display:flex;flex-direction:column;gap:6px;max-height:232px;overflow:auto;padding-right:4px}.rp-addr{cursor:pointer;font:inherit;font-size:14px;text-align:left;color:#06343a;background:#fff;border:1px solid rgba(6,52,58,.25);border-radius:14px;padding:10px 14px;transition:background-color .2s}.rp-addr:hover,.rp-addr:focus-visible{background:rgba(6,52,58,.07)}';
       document.head.appendChild(css);
 
       // ---- scene
@@ -460,7 +462,7 @@
       el('rect', { x: 154, y: -88, width: 22, height: 30, fill: '#2f3538' }, hg);
       // scale bar and north marker
       var sb = el('g', { transform: 'translate(28 400)' }, svg);
-      el('path', { d: 'M0 0V8H' + (5 * PX_M) + 'V0', fill: 'none', stroke: '#fff', 'stroke-width': '2.5' }, sb);
+      var sbPath = el('path', { d: 'M0 0V8H' + (5 * PX_M) + 'V0', fill: 'none', stroke: '#fff', 'stroke-width': '2.5' }, sb);
       var sbt = el('text', { x: 0, y: -6, fill: '#fff', 'font-size': '13', 'font-weight': '700', 'font-family': 'Archivo,Helvetica,Arial,sans-serif' }, sb); sbt.textContent = '5 m';
       var nm = el('g', { transform: 'translate(910 62)' }, svg);
       el('circle', { r: 26, fill: 'rgba(244,251,251,.92)' }, nm);
@@ -468,6 +470,7 @@
       var nt = el('text', { y: 22, 'text-anchor': 'middle', fill: '#06343a', 'font-size': '11', 'font-weight': '800', 'font-family': 'Archivo,Helvetica,Arial,sans-serif' }, nm); nt.textContent = 'N';
       nt.setAttribute('y', '-24'); nt.setAttribute('fill', '#fff'); nt.setAttribute('stroke', 'rgba(6,52,58,.6)'); nt.setAttribute('stroke-width', '3'); nt.setAttribute('paint-order', 'stroke');
 
+      var demoEls = Array.prototype.slice.call(svg.children).filter(function (n) { return n !== defs && n !== sb && n !== nm; });
       // panel grid
       var grid = el('g', { class: 'rp-grid', tabindex: '0', role: 'application', 'aria-label': 'Solar panel grid. Arrow keys move it, the bracket keys turn it.' }, svg);
       var body = el('g', {}, grid);
@@ -476,6 +479,7 @@
       var knobHit = el('circle', { r: 24, fill: 'transparent', style: 'cursor:grab' }, grid);
       var knob = el('circle', { r: 11, fill: '#eafd52', stroke: '#06343a', 'stroke-width': '2.5', style: 'pointer-events:none' }, grid);
       var knobIc = el('path', { d: 'M-4.5 1.5A5 5 0 1 1 0 5M-4.5 -2.5V1.5H-.5', fill: 'none', stroke: '#06343a', 'stroke-width': '1.8', 'stroke-linecap': 'round', style: 'pointer-events:none' }, grid);
+      var mapDiv = document.createElement('div'); mapDiv.className = 'rp-map'; wrap.appendChild(mapDiv);
       wrap.appendChild(svg);
       var hint = document.createElement('div'); hint.className = 'rp-hint'; hint.textContent = 'Enter your postcode to try it on a roof';
       wrap.appendChild(hint);
@@ -486,7 +490,7 @@
 
       // ---- controls
       var ctl = document.createElement('div'); ctl.className = 'rp-ctl'; ctl.hidden = true;
-      ctl.innerHTML = '<div class="rp-found"><span class="rp-dot"></span><div><b>12 Example Road</b><small>Demo home. The live version finds your own address from your postcode.</small></div></div>' +
+      ctl.innerHTML = '<div class="rp-found"><span class="rp-dot"></span><div><b data-o="addr">12 Example Road</b><small data-o="src">Example roof.</small></div></div>' +
         '<div class="rp-step"><span class="rp-k">1</span>Place your panels<small>Drag the grid onto your roof, then turn it with the round handle until it lines up with the roof edge.</small></div>' +
         '<div class="rp-row"><span>Panels across</span><div class="rp-st"><button type="button" data-rp="c-" aria-label="Fewer panels across">−</button><output data-o="cols">5</output><button type="button" data-rp="c+" aria-label="More panels across">+</button></div></div>' +
         '<div class="rp-row"><span>Rows up the roof</span><div class="rp-st"><button type="button" data-rp="r-" aria-label="Fewer rows">−</button><output data-o="rows">2</output><button type="button" data-rp="r+" aria-label="More rows">+</button></div></div>' +
@@ -512,20 +516,33 @@
         if (ly <= -8 && ly >= -RH / 2 + 8) return 'U';
         return null;
       }
-      var panelEls = [];
+      function regionLive(p) {
+        if (!segs.length) return 'X';
+        var m = 0.5 / mpp, best = null, ba = 1e12;
+        segs.forEach(function (sg, i) {
+          if (p.x >= sg.x0 - m && p.x <= sg.x1 + m && p.y >= sg.y0 - m && p.y <= sg.y1 + m) { var a = (sg.x1 - sg.x0) * (sg.y1 - sg.y0); if (a < ba) { ba = a; best = i; } }
+        });
+        return best;
+      }
       function calcFit() {
-        var d = gdim(), out = [], nL = 0, nU = 0;
+        var d = gdim(), out = [], counts = {}, vals = {};
         for (var j = 0; j < G.rows; j++) for (var i = 0; i < G.cols; i++) {
           var x0 = -d.w / 2 + i * (PW + GAP), y0 = -d.h / 2 + j * (PH + GAP);
-          var rs = [toImg(x0, y0), toImg(x0 + PW, y0), toImg(x0 + PW, y0 + PH), toImg(x0, y0 + PH)].map(region);
-          var rg = rs[0] && rs.every(function (v) { return v === rs[0]; }) ? rs[0] : null;
-          out.push({ i: i, j: j, x0: x0, y0: y0, rg: rg }); if (rg === 'L') nL++; else if (rg === 'U') nU++;
+          var rs = [toImg(x0, y0), toImg(x0 + PW, y0), toImg(x0 + PW, y0 + PH), toImg(x0, y0 + PH)].map(live ? regionLive : region);
+          var r0 = rs[0], rg = (r0 !== null && rs.every(function (v) { return v === r0; })) ? r0 : null;
+          out.push({ i: i, j: j, x0: x0, y0: y0, rg: rg });
+          if (rg !== null) { counts[rg] = (counts[rg] || 0) + 1; vals[rg] = rg; }
         }
-        var maj = nL + nU === 0 ? null : (nL >= nU ? 'L' : 'U'), fit = 0;
-        out.forEach(function (p) { p.ok = !!maj && p.rg === maj; if (p.ok) fit++; });
+        var maj = null, mc = 0;
+        Object.keys(counts).forEach(function (k) { if (counts[k] > mc) { mc = counts[k]; maj = vals[k]; } });
+        var fit = 0;
+        out.forEach(function (p) { p.ok = maj !== null && p.rg === maj; if (p.ok) fit++; });
         return { list: out, fit: fit, total: out.length, maj: maj };
       }
-      function bearing(maj) { return norm(180 + G.rot + (maj === 'U' ? 180 : 0) + (G.flip ? 180 : 0)); }
+      function bearing(maj) {
+        if (live && maj !== null && segs[maj]) return norm(segs[maj].az);
+        return norm(180 + G.rot + (maj === 'U' ? 180 : 0) + (G.flip ? 180 : 0));
+      }
       function cat(b) { var d = Math.abs(((b - 180 + 540) % 360) - 180); return d <= 30 ? 'S' : d <= 75 ? 'SESW' : d <= 120 ? 'EW' : 'N'; }
       var CATN = { S: 'South-facing', SESW: 'South-east or south-west facing', EW: 'East or west facing', N: 'North-facing' };
 
@@ -600,20 +617,165 @@
         dn.textContent = 'Added to your estimate: ' + S.panels + ' panels, ' + CATN[d.cat].toLowerCase() + '. Scroll down to see the figures change.';
       });
 
-      // ---- postcode step
+      // ---- live lookup: postcode -> addresses -> Google Solar roof data on a real satellite map (sample roof is the fallback)
+      var API = 'https://s2e-roof-api.matt-572.workers.dev', MAPS_KEY = 'AIzaSyC71tC_JbWHImAi8qADwks66QIxpJnKW7M';
+      var busy = false, mapsP = null, mapObj = null;
       var input = $('input', pform), btn = $('.bdx-pc-b', pform);
+      var pick = document.createElement('div'); pick.className = 'rp-pick'; pick.hidden = true;
+      pick.innerHTML = '<p>Choose your address</p><div class="rp-list" role="group" aria-label="Addresses at this postcode"></div>';
+      (pf || pform).insertAdjacentElement('afterend', pick);
+      var list = $('.rp-list', pick);
+      var liveG = el('g', { style: 'pointer-events:none' }, svg); svg.insertBefore(liveG, grid);
+      var DEMO_G = { x: 470, y: 301, rot: 0, cols: 5, rows: 2, flip: false };
+
+      function say(msg, bad) { err.hidden = false; err.style.color = bad ? '' : '#03565c'; err.textContent = msg; }
+      function api(path) {
+        return fetch(API + path).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) {
+            if (!r.ok) { var e = new Error(j.error || 'http'); e.code = j.error || ('http' + r.status); throw e; }
+            return j;
+          });
+        });
+      }
+      window.gm_authFailure = function () { authBad = true; if (live) startDemo('The satellite map could not load on this page, so this is an example roof.'); };
+      function loadMaps() {
+        if (mapsP) return mapsP;
+        mapsP = new Promise(function (res, rej) {
+          if (window.google && google.maps && google.maps.importLibrary) { res(); return; }
+          window.__s2eMapsReady = function () { res(); };
+          var sc = document.createElement('script'); sc.async = true;
+          sc.src = 'https://maps.googleapis.com/maps/api/js?key=' + MAPS_KEY + '&v=weekly&loading=async&callback=__s2eMapsReady';
+          sc.onerror = function () { rej(new Error('maps')); };
+          document.head.appendChild(sc);
+          setTimeout(function () { rej(new Error('maps-timeout')); }, 12000);
+        }).then(function () { return google.maps.importLibrary('maps'); });
+        mapsP.catch(function () { mapsP = null; });
+        return mapsP;
+      }
+      function maxZoom(lib, c) {
+        try { return new lib.MaxZoomService().getMaxZoomAtLatLng(c).then(function (r) { return r && r.zoom ? Math.min(21, r.zoom) : 21; }).catch(function () { return 21; }); }
+        catch (e) { return Promise.resolve(21); }
+      }
+      function wx(lng) { return 256 * Math.pow(2, MZ) * (lng + 180) / 360; }
+      function wy(lat) { var sn = Math.sin(rad(lat)); return 256 * Math.pow(2, MZ) * (0.5 - Math.log((1 + sn) / (1 - sn)) / (4 * Math.PI)); }
+      function toPx(lat, lng) { return { x: VW / 2 + wx(lng) - wx(cen.lng), y: VH / 2 + wy(lat) - wy(cen.lat) }; }
+      function applyScale() {
+        mpp = 156543.03392 * Math.cos(rad(cen.lat)) / Math.pow(2, MZ);
+        var pw = (liveData && liveData.panelWidthM) || 1.045, ph = (liveData && liveData.panelHeightM) || 1.879;
+        PW = pw / mpp; PH = ph / mpp; GAP = Math.max(1, 0.02 / mpp); PX_M = 1 / mpp;
+        sbPath.setAttribute('d', 'M0 0V8H' + (5 * PX_M) + 'V0');
+      }
+      function buildSegs() {
+        segs = ((liveData && liveData.segments) || []).map(function (sg) {
+          var a = toPx(sg.box.ne.latitude, sg.box.sw.longitude), b = toPx(sg.box.sw.latitude, sg.box.ne.longitude);
+          return { az: sg.azimuth, pitch: sg.pitch, area: sg.areaM2, x0: a.x, y0: a.y, x1: b.x, y1: b.y };
+        });
+      }
+      function drawSegs() {
+        while (liveG.firstChild) liveG.removeChild(liveG.firstChild);
+        segs.forEach(function (sg) {
+          el('rect', { x: sg.x0, y: sg.y0, width: sg.x1 - sg.x0, height: sg.y1 - sg.y0, fill: 'rgba(255,255,255,.05)', stroke: 'rgba(255,255,255,.6)', 'stroke-width': 1, 'stroke-dasharray': '4 4' }, liveG);
+          var t = el('text', { x: sg.x0 + 5, y: sg.y0 + 14, fill: '#fff', 'font-size': 11, 'font-weight': 700, 'font-family': 'Archivo,Helvetica,Arial,sans-serif', stroke: 'rgba(6,52,58,.75)', 'stroke-width': 3, 'paint-order': 'stroke' }, liveG);
+          t.textContent = A16[Math.round(norm(sg.az) / 22.5) % 16] + '-facing roof, ' + Math.round(sg.pitch) + '° pitch';
+        });
+      }
+      function seed() {
+        G.flip = false;
+        if (!segs.length) { G.x = VW / 2; G.y = VH / 2; G.rot = 0; G.cols = 4; G.rows = 2; return; }
+        var best = 0, bs = -1;
+        segs.forEach(function (sg, i) { var sc = sg.area * C.ROOF[cat(norm(sg.az))]; if (sc > bs) { bs = sc; best = i; } });
+        var sg = segs[best], cx = (sg.x0 + sg.x1) / 2, cy = (sg.y0 + sg.y1) / 2, st = 0.75 / mpp;
+        G.rot = Math.round(sg.az - 180);
+        var top = { fit: 0, c: 2, r: 1, x: cx, y: cy };
+        for (var ox = -(sg.x1 - sg.x0) / 2; ox <= (sg.x1 - sg.x0) / 2; ox += st) for (var oy = -(sg.y1 - sg.y0) / 2; oy <= (sg.y1 - sg.y0) / 2; oy += st) {
+          G.x = cx + ox; G.y = cy + oy;
+          for (var r = 1; r <= 3; r++) for (var c = 1; c <= 8; c++) {
+            if (r * c > 16 || r * c <= top.fit) continue; G.cols = c; G.rows = r; var f = calcFit();
+            if (f.fit === f.total && f.maj === best) top = { fit: f.fit, c: c, r: r, x: G.x, y: G.y };
+          }
+        }
+        G.x = top.x; G.y = top.y; G.cols = top.c; G.rows = top.r;
+      }
+      function sizeSvg() { svg.setAttribute('viewBox', '0 0 ' + VW + ' ' + VH); }
+      function leaveLive() {
+        live = false; liveData = null; segs = []; wrap.classList.remove('rp-live'); ctl.classList.remove('rp-live-ui');
+        demoEls.forEach(function (n) { n.style.display = ''; });
+        while (liveG.firstChild) liveG.removeChild(liveG.firstChild);
+        VW = 960; VH = 480; PW = 42; PH = 62; GAP = 3; PX_M = 36; sizeSvg(); svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+        svg.setAttribute('aria-label', 'Aerial view of a sample house roof. Drag the solar panels onto the roof.');
+        sbPath.setAttribute('d', 'M0 0V8H' + (5 * PX_M) + 'V0');
+      }
+      function startDemo(note) {
+        leaveLive(); G = Object.assign({}, DEMO_G); err.hidden = true; pick.hidden = true;
+        found = true; confirmed = false; ctl.hidden = false; wrap.classList.remove('rp-off'); hint.style.opacity = 0;
+        q('addr').textContent = '12 Example Road'; q('src').textContent = note || 'Example roof.';
+        if (tag) tag.textContent = 'Sample home · demo'; q('done').hidden = true; draw();
+      }
+      function enterLive(data, a, lib) {
+        liveData = data.covered ? data : null; live = true;
+        wrap.classList.add('rp-live'); wrap.classList.remove('rp-off'); ctl.classList.add('rp-live-ui');
+        demoEls.forEach(function (n) { n.style.display = 'none'; });
+        cen = data.covered ? { lat: data.center.latitude, lng: data.center.longitude } : { lat: a.lat, lng: a.lng };
+        VW = wrap.clientWidth || 640; VH = wrap.clientHeight || 480; sizeSvg(); svg.setAttribute('preserveAspectRatio', 'none');
+        svg.setAttribute('aria-label', 'Satellite view of ' + a.line + '. Drag the solar panels onto your roof.');
+        var opts = { mapTypeId: 'satellite', center: cen, zoom: MZ, minZoom: MZ, maxZoom: MZ, disableDefaultUI: true, gestureHandling: 'none', keyboardShortcuts: false, clickableIcons: false, tilt: 0, draggable: false, scrollwheel: false, disableDoubleClickZoom: true };
+        if (!mapObj) mapObj = new lib.Map(mapDiv, opts); else mapObj.setOptions(opts);
+        applyScale(); buildSegs(); drawSegs(); seed();
+        found = true; confirmed = false; ctl.hidden = false; hint.style.opacity = 0; err.hidden = true;
+        q('addr').textContent = a.line + ', ' + a.town;
+        q('src').textContent = data.covered
+          ? 'Dashed outlines are the roof slopes Google found. They are approximate, so check the grid sits on your actual roof.'
+          : (data.failed ? 'We could not get roof data for this address just now. Place the panels by eye on the satellite image.' : 'We do not have detailed roof data for this address. Place the panels by eye on the satellite image.');
+        if (tag) tag.textContent = 'Satellite view'; q('done').hidden = true; draw();
+      }
+      if (window.ResizeObserver) new ResizeObserver(function () {
+        if (!live) return; var w = wrap.clientWidth, h = wrap.clientHeight; if (!w || !h || (w === VW && h === VH)) return;
+        G.x += (w - VW) / 2; G.y += (h - VH) / 2; VW = w; VH = h; sizeSvg(); buildSegs(); drawSegs(); draw();
+      }).observe(wrap);
+
+      function choose(a) {
+        if (busy) return; busy = true; pick.hidden = true; say('Finding your roof…', false);
+        var roofP = api('/api/roof?lat=' + a.lat + '&lng=' + a.lng).catch(function (e) { if (e && e.code === 'rate_limited') throw e; return { covered: false, failed: true }; });
+        Promise.all([roofP, loadMaps()]).then(function (r) {
+          if (authBad) throw new Error('auth');
+          var data = r[0], c = data.covered ? { lat: data.center.latitude, lng: data.center.longitude } : { lat: a.lat, lng: a.lng };
+          return maxZoom(r[1], c).then(function (z) { MZ = z; enterLive(data, a, r[1]); });
+        }).catch(function (e) {
+          if (e && e.code === 'rate_limited') { say('You have made several lookups in a short time. Please try again in a little while.', true); pick.hidden = false; return; }
+          if (window.console) console.error('live roof', e);
+          startDemo('The live satellite view is not available right now, so this is an example roof.');
+        }).then(function () { busy = false; });
+      }
+      function showPick(addrs) {
+        list.innerHTML = '';
+        addrs.forEach(function (a) {
+          var b = document.createElement('button'); b.type = 'button'; b.className = 'rp-addr'; b.textContent = a.line + ', ' + a.town;
+          b.addEventListener('click', function () { choose(a); }); list.appendChild(b);
+        });
+        pick.hidden = false;
+      }
+
+      // ---- postcode step
       function reset() {
-        found = false; confirmed = false; ctl.hidden = true; wrap.classList.add('rp-off'); hint.style.opacity = 1; err.hidden = true;
-        G = { x: 470, y: 301, rot: 0, cols: 5, rows: 2, flip: false }; if (tag) tag.textContent = 'Example roof';
+        leaveLive(); found = false; confirmed = false; ctl.hidden = true; pick.hidden = true; wrap.classList.add('rp-off'); hint.style.opacity = 1; err.hidden = true;
+        G = Object.assign({}, DEMO_G); if (tag) tag.textContent = 'Example roof';
         if (cap1) cap1.textContent = 'Example roof'; if (cap2) cap2.textContent = 'Enter your postcode to try it';
         q('done').hidden = true; draw(); if (input) { input.value = ''; input.focus(); }
       }
       function check(e) {
         if (e) { e.preventDefault(); e.stopPropagation(); }
+        if (busy) return;
         var v = (input && input.value || '').trim().toUpperCase();
-        if (!/^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$/.test(v)) { err.hidden = false; err.textContent = 'Please enter a full UK postcode, for example SK7 1AB.'; return; }
-        err.hidden = true; found = true; ctl.hidden = false; wrap.classList.remove('rp-off'); hint.style.opacity = 0;
-        if (tag) tag.textContent = 'Sample home · demo'; draw();
+        if (!/^[A-Z]{1,2}[0-9][A-Z0-9]? ?[0-9][A-Z]{2}$/.test(v)) { say('Please enter a full UK postcode, for example SK7 1AB.', true); return; }
+        busy = true; pick.hidden = true; ctl.hidden = true; say('Looking up addresses…', false);
+        api('/api/addresses?postcode=' + encodeURIComponent(v)).then(function (d) {
+          if (!d.addresses || !d.addresses.length) { say('We could not find any addresses for that postcode. Please check it and try again.', true); return; }
+          err.hidden = true; showPick(d.addresses);
+        }).catch(function (er) {
+          if (er && er.code === 'rate_limited') { say('You have made several lookups in a short time. Please try again in a little while.', true); return; }
+          if (window.console) console.error('address lookup', er);
+          startDemo('The live address lookup is not available right now, so this is an example roof.');
+        }).then(function () { busy = false; });
       }
       if (btn) btn.addEventListener('click', check);
       pform.addEventListener('submit', check, true);
