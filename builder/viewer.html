@@ -216,11 +216,11 @@ const evHolster = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.06, 2
 const evPlug = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.11, 6, 12), mat.evRubber); evPlug.name = 'ev_connector'; evPlug.rotation.z = Math.PI / 2; evPlug.position.set(0.17, -0.16, 0.1);
 const evCable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.19, -0.16, 0.1), new THREE.Vector3(0.21, -0.28, 0.12), new THREE.Vector3(0.2, -0.46, 0.02), new THREE.Vector3(0.14, -0.43, -0.13), new THREE.Vector3(0.09, -0.3, -0.12), new THREE.Vector3(0.08, -0.2, -0.05)]), 48, 0.016, 8, false), mat.evRubber); evCable.name = 'ev_cable';
 offgrid.add(evBody, evFace, evBar, evAcc, evHolster, evPlug, evCable); model.add(offgrid);
-const POLE = new THREE.Vector3(-8, 0, 5);
+const POLE = new THREE.Vector3(9, 0, 3.05);
 const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8, 24), mat.pole); pole.name = 'grid_pole'; pole.position.set(POLE.x, 4, POLE.z); model.add(pole);
 box('grid_crossarm', 1.6, 0.12, 0.12, mat.pole, POLE.x, 7.6, POLE.z);
 [-0.6, 0.6].forEach((dx, i) => { const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 10), mat.kerb); ins.name = 'insulator_' + i; ins.position.set(POLE.x + dx, 7.74, POLE.z); model.add(ins); });
-const top = new THREE.Vector3(POLE.x + 0.6, 7.6, POLE.z), attach = new THREE.Vector3(-W / 2 - 0.05, B + 4.6, 2.4);
+const top = new THREE.Vector3(POLE.x - 0.6, 7.6, POLE.z), attach = new THREE.Vector3(W / 2 + 0.1, B + 4.6, 3.05);
 const mid = top.clone().lerp(attach, 0.5); mid.y -= 0.7;
 stage.setObject(model);
 stage._controls.target.set(-0.5, 3.6, 0.5);
@@ -288,9 +288,9 @@ const paths = {
   sun: rpath([sun.position.clone(), roofC]),
   pvHouse: rpath([roofC, P(cxR, roofC.y, 2.2), P(cxR, B + 1.8, 2.2)]),
   pvBatt: rpath([roofC, P(cxR, roofC.y, 2.2), P(cxR, B + 0.5, 2.2), P(4.92, B + 0.5, 2.2), P(4.92, B + 0.5, 1.35)]),
-  pvGrid: rpath([P(-4.0, roofY(3.2, 0.12), 3.2), top.clone()]),
-  gridHouse: rpath([...wirePts, P(-cxL, attach.y, cz), P(-cxL, B + 1.8, cz)]),
-  gridBatt: rpath([...wirePts, P(-cxL, attach.y, cz), P(-cxL, B + 0.35, cz), P(cxR, B + 0.35, cz), P(cxR, B + 0.35, 2.62)]),
+  pvGrid: rpath([P(1.5, roofY(3.05, 0.12), 3.05), top.clone()]),
+  gridHouse: rpath([top.clone(), P(cxR, attach.y, 3.05), P(cxR, B + 1.8, 3.05)]),
+  gridBatt: rpath([top.clone(), P(cxR, attach.y, 3.05), P(cxR, B + 0.35, 3.05), P(cxR, B + 0.35, 2.62)]),
   battHouse: rpath([P(cxB, B + 1.32, 2.2), P(cxB, B + 1.8, 2.2), P(cxB, B + 1.8, cz), P(cxR, B + 1.8, cz)]),
   gateHouse: rpath([P(cxR, B + 2.2, -0.9), P(cxR, B + 2.2, cz)]),
 };
@@ -318,7 +318,7 @@ function fitFlows(nP, nB) {
   const vis = cols.slice(0, Math.ceil(Math.max(0, nP) / 2)), cmax = vis.length ? Math.max(...vis) : 5, cmin = vis.length ? Math.min(...vis) : 1;
   const key2 = cmax + ':' + cmin + ':' + nB; if (key2 === fitKey) return; fitKey = key2;
   const aX = -3.675 + cmax * 1.05, lX = -3.675 + cmin * 1.05, zl = 2.2 - (nB - 1) * 0.85;
-  const rc = P(aX, roofY(2.2, 0.2), 2.2), lc = P(lX, roofY(2.9, 0.12), 2.9);
+  const rc = P(aX, roofY(2.2, 0.2), 2.2), lc = P(aX, roofY(3.05, 0.12), 3.05);
   paths.sun = rpath([sun.position.clone(), rc]);
   paths.pvHouse = rpath([rc, P(cxR, rc.y, 2.2), P(cxR, B + 1.8, 2.2)]);
   paths.pvBatt = rpath([rc, P(cxR, rc.y, 2.2), P(cxR, B + 0.5, 2.2), P(4.92, B + 0.5, 2.2), P(4.92, B + 0.5, zl)]);
