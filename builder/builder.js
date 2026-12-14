@@ -80,11 +80,11 @@
     if (lines[0]) lines[0].setAttribute('points', pts(before));
     if (lines[1]) lines[1].setAttribute('points', pts(after));
     var pay = c.payback;
-    if (vline) { var px = pay ? X(pay) : -10; vline.setAttribute('x1', px); vline.setAttribute('x2', px); }
+    if (vline) { var px = pay ? X(Math.ceil(pay)) : -10; vline.setAttribute('x1', px); vline.setAttribute('x2', px); }
     var pl = $('.bdx-paylab');
     if (pl) {
       pl.style.display = pay ? '' : 'none';
-      if (pay) { pl.style.left = (pay / 20 * 100) + '%'; var tn = $$('*', pl).filter(function (e) { return !e.children.length; })[0] || pl; tn.textContent = 'Savings cover system cost · Year ' + Math.ceil(pay); }
+      if (pay) { pl.style.left = (Math.ceil(pay) / 20 * 100) + '%'; var tn = $$('*', pl).filter(function (e) { return !e.children.length; })[0] || pl; tn.textContent = 'Savings cover system cost · Year ' + Math.ceil(pay); }
     }
     var last = Y[19], rate = S.show74 ? '7.4%' : '4%';
     var L = [
