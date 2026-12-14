@@ -131,7 +131,9 @@
     if (gate) { setSwitch($('.bdx-sw-1,.bdx-sw', gate), c.backup); gate.style.opacity = hasB ? 1 : 0.45; gate.style.cursor = hasB ? 'pointer' : 'not-allowed'; }
     setSwitch($('.bdx-sw', $('[data-bd=lock]')), S.lockPanels);
     var b74 = $('[data-bd=show74]');
-    if (b74) { setSwitch($('.bdx-sw', b74), S.show74); b74.style.background = S.show74 ? '#03636a' : 'transparent'; b74.style.color = S.show74 ? '#f4fbfb' : ''; }
+    if (b74) { setSwitch($('.bdx-sw', b74), S.show74); b74.style.background = S.show74 ? '#03636a' : 'transparent'; b74.style.color = S.show74 ? '#f4fbfb' : '';
+      var sw74 = $('.bdx-sw', b74);
+      if (sw74) { sw74.style.background = S.show74 ? '#eafd52' : 'transparent'; sw74.style.borderColor = S.show74 ? '#eafd52' : 'rgba(6,52,58,.35)'; if (sw74.firstElementChild) sw74.firstElementChild.style.background = S.show74 ? '#06343a' : '#06343a'; } }
     var pn = $('[data-bd=panels]');
     if (pn) { var num = $$('*', pn).filter(function (e) { return !e.children.length && /^\d+$/.test(e.textContent.trim()); })[0]; if (num) num.textContent = S.panels; }
     leafByText('Which way does your roof face?');
