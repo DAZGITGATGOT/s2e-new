@@ -227,6 +227,19 @@ stage._controls.target.set(-0.5, 3.6, 0.5);
 stage._camera.position.set(13, 9.5, 18.5);
 stage._controls.minDistance = 10; stage._controls.maxDistance = 40; stage._controls.maxPolarAngle = Math.PI * 0.48;
 stage._controls.update();
+/* press C to read out the current camera (used to set the default view) */
+(function () {
+  const t = document.createElement('div');
+  t.style.cssText = 'position:fixed;left:12px;bottom:12px;z-index:9;padding:10px 14px;border-radius:14px;background:rgba(6,52,58,.92);color:#eafd52;font:600 13px/1.5 monospace;display:none;pointer-events:none;white-space:pre';
+  document.body.appendChild(t);
+  let h;
+  addEventListener('keydown', (e) => {
+    if (e.key !== 'c' && e.key !== 'C') return;
+    const p = stage._camera.position, q = stage._controls.target, f = (n) => n.toFixed(2);
+    t.textContent = 'camera ' + f(p.x) + ', ' + f(p.y) + ', ' + f(p.z) + '\ntarget ' + f(q.x) + ', ' + f(q.y) + ', ' + f(q.z);
+    t.style.display = 'block'; clearTimeout(h); h = setTimeout(() => { t.style.display = 'none'; }, 15000);
+  });
+})();
 
 /* ---------- street and garden (looks 2 and 3) ---------- */
 const ctx = new THREE.Group(); ctx.name = 'street_context'; scene.add(ctx);
