@@ -58,8 +58,8 @@
     var cs = getComputedStyle(sw), pad = (parseFloat(cs.paddingLeft) || 0) * 2;
     var travel = Math.max(0, sw.clientWidth - pad - k.offsetWidth);
     sw.style.justifyContent = 'flex-start';
-    sw.style.transition = 'background-color .25s, border-color .25s';
-    k.style.transition = 'transform .3s cubic-bezier(.3,.8,.3,1), background-color .25s';
+    sw.style.transition = 'background-color .45s cubic-bezier(.3,.7,.2,1), border-color .45s ease';
+    k.style.transition = 'transform .5s cubic-bezier(.3,.8,.3,1), background-color .45s ease';
     k.style.transform = 'translateX(' + (on ? travel : 0) + 'px)';
     sw.style.background = on ? '#03636a' : 'transparent';
     sw.style.borderColor = on ? '#03636a' : 'rgba(6,52,58,.35)';
@@ -131,7 +131,7 @@
     if (gate) { setSwitch($('.bdx-sw-1,.bdx-sw', gate), c.backup); gate.style.opacity = hasB ? 1 : 0.45; gate.style.cursor = hasB ? 'pointer' : 'not-allowed'; }
     setSwitch($('.bdx-sw', $('[data-bd=lock]')), S.lockPanels);
     var b74 = $('[data-bd=show74]');
-    if (b74) { setSwitch($('.bdx-sw', b74), S.show74); b74.style.background = S.show74 ? '#03636a' : 'transparent'; b74.style.color = S.show74 ? '#f4fbfb' : '';
+    if (b74) { b74.style.transition = 'background-color .5s cubic-bezier(.3,.7,.2,1), color .5s ease, border-color .5s ease, box-shadow .5s ease'; setSwitch($('.bdx-sw', b74), S.show74); b74.style.background = S.show74 ? '#03636a' : 'transparent'; b74.style.color = S.show74 ? '#f4fbfb' : '';
       var sw74 = $('.bdx-sw', b74);
       if (sw74) { sw74.style.background = S.show74 ? '#eafd52' : 'transparent'; sw74.style.borderColor = S.show74 ? '#eafd52' : 'rgba(6,52,58,.35)'; if (sw74.firstElementChild) sw74.firstElementChild.style.background = S.show74 ? '#06343a' : '#06343a'; } }
     var pn = $('[data-bd=panels]');
