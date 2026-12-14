@@ -8,7 +8,8 @@
 {
   "imports": {
     "three": "https://unpkg.com/three@0.184.0/build/three.module.js",
-    "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js"
+    "three/addons/controls/OrbitControls.js": "https://unpkg.com/three@0.184.0/examples/jsm/controls/OrbitControls.js",
+    "three/addons/environments/RoomEnvironment.js": "https://unpkg.com/three@0.184.0/examples/jsm/environments/RoomEnvironment.js"
   },
   "integrity": {
     "https://unpkg.com/three@0.184.0/build/three.module.js": "sha384-8FCZ1eVO6it4+pbec2aDtnTrwjWXZLJRC+MAGCIPDgsYnUrl/E0A2YlF8ioMKI/J",
@@ -18,8 +19,8 @@
 }
 </script>
 <style>
-html,body{margin:0;height:100%;overflow:hidden;background:#f4fbfb}
-three-d-stage{display:block;width:100vw;height:100vh;transition:background .8s ease}
+html,body{margin:0;height:100%;overflow:hidden;background:#f4fbfb;font-family:"Archivo","Helvetica Neue",Arial,sans-serif}
+three-d-stage{display:block;width:100vw;height:100vh}
 three-d-stage:not(:defined){visibility:hidden}
 </style>
 </head>
@@ -29,205 +30,373 @@ three-d-stage:not(:defined){visibility:hidden}
 <script type="module">
 const stage = document.querySelector('three-d-stage');
 const { THREE } = await stage.ready;
-const M = (name, color, o = {}) => Object.assign(new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0 , ...o}), { name });
-const mat = {
-  wall: M('render_wall', 0xe9e7e4),
-  roof: M('roof_slate', 0x3d3a38, { roughness: 0.9 }),
-  trim: M('trim', 0xbab6b6),
-  plinth: M('plinth', 0xd7d3d3),
-  cell: M('pv_cell', 0x1c1f26, { roughness: 0.28, metalness: 0.25 }),
-  frame: M('pv_frame', 0xc9c9c9, { roughness: 0.4, metalness: 0.3 }),
-  batt: M('battery_case', 0xf6f5f4, { roughness: 0.5 }),
-  led: M('battery_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.6 }),
-  box: M('offgrid_box', 0x03636a, { roughness: 0.55 }),
-  win: M('window_glass', 0x2b2a29, { roughness: 0.3, emissive: 0xffd39a, emissiveIntensity: 0 }),
-  door: M('door', 0x06343a),
-  pole: M('pole_timber', 0x605d5d),
-  wire: M('grid_wire', 0x201e1d),
-};
+const renderer = stage._renderer, scene = stage._scene;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.05;
+try {
+  const { RoomEnvironment } = await import('three/addons/environments/RoomEnvironment.js');
+  const pm = new THREE.PMREMGenerator(renderer);
+  scene.environment = pm.fromScene(new RoomEnvironment(), 0.04).texture;
+  scene.environmentIntensity = 0.4;
+} catch (e) { /* reflections are optional */ }
+
+const M = (name, color, o = {}) => Object.assign(new THREE.MeshStandardMaterial({ color, roughness: 0.8, metalness: 0, ...o }), { name });
+const PM = (name, color, o = {}) => Object.assign(new THREE.MeshPhysicalMaterial({ color, roughness: 0.5, metalness: 0, ...o }), { name });
 const tex = (w, hh, draw, rx = 1, ry = 1) => { const c = document.createElement('canvas'); c.width = w; c.height = hh; draw(c.getContext('2d'), w, hh); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(rx, ry); t.anisotropy = 8; return t; };
 let seed = 7; const rnd = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+
+/* ---------- textures ---------- */
 const brickDraw = (g, w, hh) => {
-  g.fillStyle = '#d9d2c6'; g.fillRect(0, 0, w, hh);
+  g.fillStyle = '#cfc6b8'; g.fillRect(0, 0, w, hh);
   const rows = 34, bh = hh / rows, bw = w / 6;
   for (let r = 0; r < rows; r++) for (let i = -1; i < 7; i++) {
-    const x = i * bw + (r % 2 ? bw / 2 : 0), l = 52 + rnd() * 14, hue = 24 + rnd() * 10;
-    g.fillStyle = `hsl(${hue} ${22 + rnd() * 14}% ${l}%)`; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
-    g.fillStyle = 'rgba(0,0,0,0.06)'; g.fillRect(x + 2, r * bh + bh - 5, bw - 4, 3);
+    const x = i * bw + (r % 2 ? bw / 2 : 0), l = 46 + rnd() * 16, hue = 18 + rnd() * 14, sat = 24 + rnd() * 20;
+    g.fillStyle = `hsl(${hue} ${sat}% ${l}%)`; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4);
+    if (rnd() < 0.12) { g.fillStyle = 'rgba(40,20,10,0.18)'; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4); }
+    g.fillStyle = 'rgba(0,0,0,0.07)'; g.fillRect(x + 2, r * bh + bh - 5, bw - 4, 3);
   }
+  const gr = g.createLinearGradient(0, 0, 0, hh); gr.addColorStop(0, 'rgba(0,0,0,0)'); gr.addColorStop(1, 'rgba(30,25,15,0.16)');
+  g.fillStyle = gr; g.fillRect(0, 0, w, hh);
 };
 const brickMap = tex(1024, 1024, brickDraw, 3, 2);
 const brickGable = brickMap.clone(); brickGable.repeat.set(1 / 3, 1 / 2.6); brickGable.needsUpdate = true;
+const brickBump = tex(512, 512, (g, w, hh) => {
+  g.fillStyle = '#555'; g.fillRect(0, 0, w, hh);
+  const rows = 17, bh = hh / rows, bw = w / 3;
+  for (let r = 0; r < rows; r++) for (let i = -1; i < 4; i++) { const x = i * bw + (r % 2 ? bw / 2 : 0); g.fillStyle = `rgb(${190 + rnd() * 40},${190 + rnd() * 40},${190 + rnd() * 40})`; g.fillRect(x + 2, r * bh + 2, bw - 4, bh - 4); }
+}, 3, 2);
 const slateMap = tex(512, 512, (g, w, hh) => {
-  g.fillStyle = '#2f2d2c'; g.fillRect(0, 0, w, hh);
+  g.fillStyle = '#2a2827'; g.fillRect(0, 0, w, hh);
   const rows = 16, th = hh / rows, tw = w / 10;
   for (let r = 0; r < rows; r++) for (let i = -1; i < 11; i++) {
-    const x = i * tw + (r % 2 ? tw / 2 : 0), l = 24 + rnd() * 9;
-    g.fillStyle = `hsl(210 6% ${l}%)`; g.fillRect(x + 1, r * th + 1, tw - 2, th - 2);
-    g.fillStyle = 'rgba(0,0,0,0.35)'; g.fillRect(x + 1, r * th + th - 4, tw - 2, 3);
+    const x = i * tw + (r % 2 ? tw / 2 : 0), l = 22 + rnd() * 11;
+    g.fillStyle = `hsl(${205 + rnd() * 20} 7% ${l}%)`; g.fillRect(x + 1, r * th + 1, tw - 2, th - 2);
+    g.fillStyle = 'rgba(0,0,0,0.4)'; g.fillRect(x + 1, r * th + th - 4, tw - 2, 3);
   }
 }, 3, 1.4);
+const slateBump = tex(256, 256, (g, w, hh) => {
+  g.fillStyle = '#444'; g.fillRect(0, 0, w, hh);
+  const rows = 8, th = hh / rows, tw = w / 5;
+  for (let r = 0; r < rows; r++) for (let i = -1; i < 6; i++) { const x = i * tw + (r % 2 ? tw / 2 : 0); g.fillStyle = `rgb(${170 + rnd() * 60},${170 + rnd() * 60},${170 + rnd() * 60})`; g.fillRect(x + 1, r * th + 1, tw - 2, th - 5); }
+}, 3, 1.4);
 const cellMap = tex(256, 432, (g, w, hh) => {
-  g.fillStyle = '#141a26'; g.fillRect(0, 0, w, hh);
+  g.fillStyle = '#10151f'; g.fillRect(0, 0, w, hh);
   const cw = w / 6, ch = hh / 10;
-  for (let x = 0; x < 6; x++) for (let y = 0; y < 10; y++) { g.fillStyle = '#1d2638'; g.fillRect(x * cw + 2, y * ch + 2, cw - 4, ch - 4); }
-  g.strokeStyle = 'rgba(190,200,215,0.35)'; g.lineWidth = 1;
+  for (let x = 0; x < 6; x++) for (let y = 0; y < 10; y++) { g.fillStyle = `hsl(222 ${34 + rnd() * 8}% ${14 + rnd() * 3}%)`; g.fillRect(x * cw + 2, y * ch + 2, cw - 4, ch - 4); }
+  g.strokeStyle = 'rgba(190,200,215,0.38)'; g.lineWidth = 1;
   for (let y = 0; y < 10; y++) for (let x = 0; x < 6; x++) { g.beginPath(); g.moveTo(x * cw + cw / 3, y * ch); g.lineTo(x * cw + cw / 3, y * ch + ch); g.moveTo(x * cw + 2 * cw / 3, y * ch); g.lineTo(x * cw + 2 * cw / 3, y * ch + ch); g.stroke(); }
 });
 const lawnMap = tex(512, 512, (g, w, hh) => {
-  g.fillStyle = '#7d8c6a'; g.fillRect(0, 0, w, hh);
-  for (let i = 0; i < 9000; i++) { g.fillStyle = `hsl(${80 + rnd() * 20} ${18 + rnd() * 14}% ${36 + rnd() * 20}%)`; g.fillRect(rnd() * w, rnd() * hh, 2, 2); }
+  g.fillStyle = '#6f8a52'; g.fillRect(0, 0, w, hh);
+  for (let i = 0; i < 14000; i++) { g.fillStyle = `hsl(${78 + rnd() * 30} ${28 + rnd() * 22}% ${28 + rnd() * 24}%)`; g.fillRect(rnd() * w, rnd() * hh, 2, 3); }
 }, 6, 5);
 const paveMap = tex(256, 256, (g, w, hh) => {
   g.fillStyle = '#8f8b86'; g.fillRect(0, 0, w, hh);
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = `hsl(30 4% ${62 + rnd() * 10}%)`; g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); }
+  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) { g.fillStyle = `hsl(30 4% ${60 + rnd() * 12}%)`; g.fillRect(x * 64 + 2, y * 64 + 2, 60, 60); }
 }, 1, 3);
-mat.wall.map = brickMap; mat.wall.color.set(0xffffff);
-mat.gable = M('brick_gable', 0xffffff, { map: brickGable });
-mat.roof.map = slateMap; mat.roof.color.set(0xffffff);
-mat.cell.map = cellMap; mat.cell.color.set(0xffffff);
-mat.plinth.map = lawnMap; mat.plinth.color.set(0xffffff); mat.plinth.roughness = 1;
-mat.pave = M('paving', 0xffffff, { map: paveMap, roughness: 0.95 });
-mat.sill = M('stone_sill', 0xe4e0da, { roughness: 0.7 });
-mat.gutter = M('gutter', 0x2a2827, { roughness: 0.5 });
+const leafMap = tex(256, 256, (g, w, hh) => {
+  g.fillStyle = '#3f6a30'; g.fillRect(0, 0, w, hh);
+  for (let i = 0; i < 5000; i++) { g.fillStyle = `hsl(${88 + rnd() * 34} ${36 + rnd() * 24}% ${20 + rnd() * 26}%)`; g.beginPath(); g.arc(rnd() * w, rnd() * hh, 1.5 + rnd() * 2.5, 0, 7); g.fill(); }
+}, 3, 1);
+
+/* ---------- materials ---------- */
+const mat = {
+  wall: M('render_wall', 0xffffff, { map: brickMap, bumpMap: brickBump, bumpScale: 1.6, roughness: 0.95 }),
+  gable: M('brick_gable', 0xffffff, { map: brickGable, bumpMap: brickBump, bumpScale: 1.6, roughness: 0.95 }),
+  roof: M('roof_slate', 0xffffff, { map: slateMap, bumpMap: slateBump, bumpScale: 2.2, roughness: 0.82 }),
+  trim: M('trim', 0xf3f2ef, { roughness: 0.45 }),
+  sill: M('stone_sill', 0xe4e0da, { roughness: 0.7 }),
+  gutter: M('gutter', 0x24221f, { roughness: 0.45 }),
+  cell: PM('pv_cell', 0xffffff, { map: cellMap, roughness: 0.28, metalness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.12 }),
+  frame: M('pv_frame', 0xcfd2d6, { roughness: 0.35, metalness: 0.35 }),
+  batt: M('battery_case', 0xf6f5f4, { roughness: 0.45 }),
+  battDark: M('battery_panel', 0x1d2326, { roughness: 0.4 }),
+  led: M('battery_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.6 }),
+  box: M('offgrid_box', 0x03636a, { roughness: 0.5 }),
+  win: PM('window_glass', 0x1b2731, { roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xffd39a, emissiveIntensity: 0 }),
+  door: PM('door', 0x06343a, { roughness: 0.35, clearcoat: 0.6 }),
+  brass: M('brass', 0xc9a24b, { roughness: 0.3, metalness: 0.7 }),
+  lamp: M('lantern_glass', 0xf4e8cf, { emissive: 0xffd39a, emissiveIntensity: 0 }),
+  pole: M('pole_timber', 0x5a5655, { roughness: 0.9 }),
+  wire: M('grid_wire', 0x201e1d),
+  plinth: M('lawn', 0xffffff, { map: lawnMap, roughness: 1 }),
+  pave: M('paving', 0xffffff, { map: paveMap, roughness: 0.95 }),
+  band: M('brick_band', 0x5a3d32, { roughness: 0.9 }),
+  pot: M('chimney_pot', 0xb5603d, { roughness: 0.8 }),
+  leaf: M('foliage', 0xffffff, { map: leafMap, roughness: 1 }),
+  bark: M('bark', 0x5b4333, { roughness: 1 }),
+  soil: M('soil', 0x3d2f26, { roughness: 1 }),
+  tarmac: M('road', 0x38393b, { roughness: 0.96 }),
+  kerb: M('kerb', 0xbdbab5, { roughness: 0.85 }),
+  timber: M('fence', 0xa5885f, { roughness: 0.9 }),
+};
 const box = (name, sx, sy, sz, m, x, y, z, parent) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.name = name; b.position.set(x, y, z); (parent || model).add(b); return b; };
 const model = new THREE.Group(); model.name = 'sun2energy_system';
 const W = 9, D = 7, H = 5.2, R = 2.6, OV = 0.4, B = 0.12;
-box('plinth', 15, 0.12, 12, mat.plinth, -0.5, 0.06, 1);
+
+/* ---------- house ---------- */
+const plinth = box('plinth', 15, 0.12, 12, mat.plinth, -0.5, 0.06, 1);
 box('house_body', W, H, D, mat.wall, 0, B + H / 2, 0);
+box('brick_band', W + 0.04, 0.42, D + 0.04, mat.band, 0, B + 0.21, 0);
 const tri = new THREE.Shape([new THREE.Vector2(-D / 2, 0), new THREE.Vector2(D / 2, 0), new THREE.Vector2(0, R)]);
 const gable = new THREE.Mesh(new THREE.ExtrudeGeometry(tri, { depth: W, bevelEnabled: false }), mat.gable);
 gable.name = 'gable'; gable.rotation.y = Math.PI / 2; gable.position.set(-W / 2, B + H, 0); model.add(gable);
-const half = D / 2 + OV, L = Math.hypot(half, R) , a = Math.atan2(R, half);
-const front = box('roof_front', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, half / 2);
-front.rotation.x = a;
-const back = box('roof_back', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, -half / 2);
-back.rotation.x = -a;
-box('ridge', W + 0.7, 0.16, 0.3, mat.trim, 0, B + H + R + 0.1, 0);
+const half = D / 2 + OV, L = Math.hypot(half, R), a = Math.atan2(R, half);
+const front = box('roof_front', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, half / 2); front.rotation.x = a;
+const back = box('roof_back', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, -half / 2); back.rotation.x = -a;
+[-1, 1].forEach((s, i) => {
+  const bf = box('bargeboard_f' + i, 0.09, 0.26, L + 0.06, mat.trim, s * (W / 2 + 0.3), B + H + R / 2 + 0.05, half / 2); bf.rotation.x = a;
+  const bb = box('bargeboard_b' + i, 0.09, 0.26, L + 0.06, mat.trim, s * (W / 2 + 0.3), B + H + R / 2 + 0.05, -half / 2); bb.rotation.x = -a;
+});
+box('ridge', W + 0.7, 0.16, 0.3, mat.sill, 0, B + H + R + 0.1, 0);
 box('chimney', 0.8, 1.6, 0.8, mat.gable, -2.6, B + H + R, -1.4);
 box('chimney_cap', 0.95, 0.12, 0.95, mat.sill, -2.6, B + H + R + 0.86, -1.4);
+[-0.18, 0.18].forEach((dx, i) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.5, 16), mat.pot); p.name = 'chimney_pot_' + i; p.position.set(-2.6 + dx, B + H + R + 1.15, -1.4); model.add(p); });
 box('gutter_front', W + 0.6, 0.14, 0.16, mat.gutter, 0, B + H - 0.02, D / 2 + OV - 0.05);
 box('gutter_back', W + 0.6, 0.14, 0.16, mat.gutter, 0, B + H - 0.02, -D / 2 - OV + 0.05);
+box('fascia_front', W + 0.6, 0.2, 0.05, mat.trim, 0, B + H + 0.1, D / 2 + OV);
 box('downpipe', 0.1, H, 0.1, mat.gutter, W / 2 - 0.15, B + H / 2, D / 2 + 0.08);
-box('path', 1.6, 0.02, 4.2, mat.pave, 0, B + 0.01, D / 2 + 2.1);
+box('hopper', 0.22, 0.2, 0.2, mat.gutter, W / 2 - 0.15, B + H - 0.1, D / 2 + 0.1);
+const pathM = box('path', 1.6, 0.02, 4.2, mat.pave, 0, B + 0.01, D / 2 + 2.1);
 box('doorstep', 1.5, 0.14, 0.4, mat.sill, 0, B + 0.07, D / 2 + 0.2);
+
 const wins = [];
 [[-3, 1.6], [3, 1.6], [-3, 3.9], [0, 3.9], [3, 3.9]].forEach(([x, y], i) => {
-  box('window_frame_' + i, 1.4, 1.5, 0.06, mat.trim, x, B + y, D / 2 + 0.02);
-  box('window_sill_' + i, 1.6, 0.1, 0.18, mat.sill, x, B + y - 0.8, D / 2 + 0.08);
-  box('window_lintel_' + i, 1.6, 0.16, 0.06, mat.sill, x, B + y + 0.83, D / 2 + 0.02);
-  wins.push(box('window_' + i, 1.2, 1.3, 0.08, mat.win, x, B + y, D / 2 + 0.03));
+  box('window_frame_' + i, 1.4, 1.5, 0.1, mat.trim, x, B + y, D / 2 + 0.03);
+  box('window_sill_' + i, 1.6, 0.1, 0.2, mat.sill, x, B + y - 0.8, D / 2 + 0.09);
+  box('window_lintel_' + i, 1.6, 0.16, 0.08, mat.sill, x, B + y + 0.83, D / 2 + 0.03);
+  wins.push(box('window_' + i, 1.2, 1.3, 0.08, mat.win, x, B + y, D / 2 + 0.07));
+  box('window_mullion_v_' + i, 0.05, 1.3, 0.05, mat.trim, x, B + y, D / 2 + 0.12);
+  box('window_mullion_h_' + i, 1.2, 0.05, 0.05, mat.trim, x, B + y + 0.2, D / 2 + 0.12);
+  box('window_vent_' + i, 0.5, 0.05, 0.06, mat.trim, x + 0.38, B + y + 0.55, D / 2 + 0.12);
 });
 [[-1.6, 1.6], [1.6, 1.6], [-1.6, 3.9], [1.6, 3.9]].forEach(([z, y], i) => {
-  wins.push(box('side_window_' + i, 0.08, 1.3, 1.2, mat.win, -W / 2 - 0.03, B + y, z));
+  box('side_window_frame_' + i, 0.1, 1.5, 1.4, mat.trim, -W / 2 - 0.03, B + y, z);
+  box('side_window_' + i, 0.08, 1.3, 1.2, mat.win, -W / 2 - 0.07, B + y, z);
+  box('side_window_mullion_' + i, 0.05, 1.3, 0.05, mat.trim, -W / 2 - 0.12, B + y, z);
 });
-box('door', 1.1, 2.3, 0.08, mat.door, 0, B + 1.15, D / 2 + 0.03);
+box('door', 1.1, 2.3, 0.1, mat.door, 0, B + 1.15, D / 2 + 0.04);
+box('door_glass', 0.7, 0.5, 0.04, mat.win, 0, B + 1.8, D / 2 + 0.1);
+box('door_panel_top', 0.8, 0.7, 0.03, mat.door, 0, B + 1.1, D / 2 + 0.1);
+box('door_handle', 0.04, 0.16, 0.06, mat.brass, 0.38, B + 1.15, D / 2 + 0.12);
+box('letterbox', 0.32, 0.07, 0.04, mat.brass, 0, B + 1.5, D / 2 + 0.11);
+box('door_frame', 1.3, 2.45, 0.08, mat.trim, 0, B + 1.2, D / 2 + 0.01);
+[-1.5, 1.5].forEach((x, i) => { box('lantern_body_' + i, 0.2, 0.32, 0.2, mat.gutter, x, B + 2.2, D / 2 + 0.12); box('lantern_glass_' + i, 0.14, 0.24, 0.14, mat.lamp, x, B + 2.2, D / 2 + 0.13); });
+
 const cols = [3, 4, 2, 5, 1, 6, 0, 7], panels = [];
 cols.forEach((c) => [-0.95, 0.85].forEach((z, r) => {
   const g = new THREE.Group(); g.name = `pv_panel_c${c}_r${r}`;
-  g.position.set(-3.675 + c * 1.05, 0.12, z);
-  const f = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.04, 1.7), mat.frame); f.name = g.name + '_frame';
-  const cell = new THREE.Mesh(new THREE.BoxGeometry(0.94, 0.045, 1.64), mat.cell); cell.name = g.name + '_cells'; cell.position.y = 0.003;
+  g.position.set(-3.675 + c * 1.05, 0.13, z);
+  const f = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.045, 1.7), mat.frame); f.name = g.name + '_frame';
+  const cell = new THREE.Mesh(new THREE.BoxGeometry(0.93, 0.05, 1.63), mat.cell); cell.name = g.name + '_cells'; cell.position.y = 0.004;
   g.add(f, cell); front.add(g); panels.push(g);
 }));
 const batts = [0, 1, 2].map((i) => {
   const g = new THREE.Group(); g.name = 'battery_' + i;
   g.position.set(W / 2 + 0.16, B + 0.6, 2.2 - i * 0.85);
   const c = new THREE.Mesh(new THREE.BoxGeometry(0.3, 1.2, 0.7), mat.batt); c.name = g.name + '_case';
-  const l = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.5, 0.05), mat.led); l.name = g.name + '_led'; l.position.set(0.16, 0.2, 0);
-  g.add(c, l); model.add(g); return g;
+  const pn = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.9, 0.5), mat.battDark); pn.name = g.name + '_panel'; pn.position.set(0.155, 0.05, 0);
+  const l = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.5, 0.05), mat.led); l.name = g.name + '_led'; l.position.set(0.17, 0.2, 0);
+  g.add(c, pn, l); model.add(g); return g;
 });
-const offgrid = new THREE.Group(); offgrid.name = 'offgrid_gateway';
-offgrid.position.set(W / 2 + 0.12, B + 2.2, -0.9);
-const ob = new THREE.Mesh(new THREE.BoxGeometry(0.22, 0.8, 0.6), mat.box); ob.name = 'offgrid_case';
-const oc = new THREE.Mesh(new THREE.BoxGeometry(0.03, 0.12, 0.3), mat.batt); oc.name = 'offgrid_display'; oc.position.set(0.12, 0.2, 0);
-offgrid.add(ob, oc); model.add(offgrid);
+/* modern wall-mounted EV charger: satin white shell, gloss black face, light bar, holstered cable */
+const rrect = (w, h, r) => { const sh = new THREE.Shape(), x = -w / 2, y = -h / 2; sh.moveTo(x + r, y); sh.lineTo(x + w - r, y); sh.quadraticCurveTo(x + w, y, x + w, y + r); sh.lineTo(x + w, y + h - r); sh.quadraticCurveTo(x + w, y + h, x + w - r, y + h); sh.lineTo(x + r, y + h); sh.quadraticCurveTo(x, y + h, x, y + h - r); sh.lineTo(x, y + r); sh.quadraticCurveTo(x, y, x + r, y); return sh; };
+const rbox = (w, h, d, r, m, bev = 0.008) => { const g = new THREE.ExtrudeGeometry(rrect(w - 2 * bev, h - 2 * bev, r), { depth: d - 2 * bev, bevelEnabled: true, bevelSize: bev, bevelThickness: bev, bevelSegments: 3, curveSegments: 10 }); g.translate(0, 0, -(d - 2 * bev) / 2); g.rotateY(Math.PI / 2); return new THREE.Mesh(g, m); };
+mat.evBody = PM('ev_shell', 0xf4f5f6, { roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.25 });
+mat.evDark = PM('ev_face', 0x12181b, { roughness: 0.15, clearcoat: 1, clearcoatRoughness: 0.05 });
+mat.evRubber = M('ev_cable', 0x1b1d1f, { roughness: 0.6 });
+const offgrid = new THREE.Group(); offgrid.name = 'ev_charger';
+offgrid.position.set(W / 2 + 0.09, B + 2.2, -0.9);
+const evBody = rbox(0.46, 0.64, 0.16, 0.11, mat.evBody); evBody.name = 'ev_shell';
+const evFace = rbox(0.38, 0.54, 0.02, 0.08, mat.evDark, 0.004); evFace.name = 'ev_face'; evFace.position.x = 0.088;
+const evBar = new THREE.Mesh(new THREE.BoxGeometry(0.014, 0.022, 0.26), mat.led); evBar.name = 'ev_light_bar'; evBar.position.set(0.103, 0.17, 0);
+const evAcc = new THREE.Mesh(new THREE.BoxGeometry(0.012, 0.018, 0.12), mat.box); evAcc.name = 'ev_accent'; evAcc.position.set(0.1, 0.07, 0);
+const evHolster = new THREE.Mesh(new THREE.CylinderGeometry(0.04, 0.045, 0.06, 20), mat.evDark); evHolster.name = 'ev_holster'; evHolster.rotation.z = Math.PI / 2; evHolster.position.set(0.12, -0.16, 0.1);
+const evPlug = new THREE.Mesh(new THREE.CapsuleGeometry(0.03, 0.11, 6, 12), mat.evRubber); evPlug.name = 'ev_connector'; evPlug.rotation.z = Math.PI / 2; evPlug.position.set(0.17, -0.16, 0.1);
+const evCable = new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new THREE.Vector3(0.19, -0.16, 0.1), new THREE.Vector3(0.21, -0.28, 0.12), new THREE.Vector3(0.2, -0.46, 0.02), new THREE.Vector3(0.14, -0.43, -0.13), new THREE.Vector3(0.09, -0.3, -0.12), new THREE.Vector3(0.08, -0.2, -0.05)]), 48, 0.016, 8, false), mat.evRubber); evCable.name = 'ev_cable';
+offgrid.add(evBody, evFace, evBar, evAcc, evHolster, evPlug, evCable); model.add(offgrid);
 const POLE = new THREE.Vector3(-8, 0, 5);
 const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.16, 8, 24), mat.pole); pole.name = 'grid_pole'; pole.position.set(POLE.x, 4, POLE.z); model.add(pole);
 box('grid_crossarm', 1.6, 0.12, 0.12, mat.pole, POLE.x, 7.6, POLE.z);
+[-0.6, 0.6].forEach((dx, i) => { const ins = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 0.16, 10), mat.kerb); ins.name = 'insulator_' + i; ins.position.set(POLE.x + dx, 7.74, POLE.z); model.add(ins); });
 const top = new THREE.Vector3(POLE.x + 0.6, 7.6, POLE.z), attach = new THREE.Vector3(-W / 2 - 0.05, B + 4.6, 2.4);
 const mid = top.clone().lerp(attach, 0.5); mid.y -= 0.7;
-const wire = new THREE.Mesh(new THREE.TubeGeometry(new THREE.QuadraticBezierCurve3(top, mid, attach), 32, 0.035, 8), mat.wire); wire.name = 'grid_wire'; model.add(wire);
 stage.setObject(model);
 stage._controls.target.set(-0.5, 3.6, 0.5);
 stage._camera.position.set(13, 9.5, 18.5);
 stage._controls.minDistance = 10; stage._controls.maxDistance = 40; stage._controls.maxPolarAngle = Math.PI * 0.48;
 stage._controls.update();
 
-const scene = stage._scene;
-const sunMat = new THREE.MeshBasicMaterial({ color: 0xeafd52, transparent: true, opacity: 1 });
-const sun = new THREE.Mesh(new THREE.SphereGeometry(0.9, 32, 16), sunMat); sun.position.set(6, 13, 8); scene.add(sun);
-const P = (x, y, z) => new THREE.Vector3(x, y, z);
-const roofC = P(0, B + H + R / 2 + 0.35, half / 2 + 0.2);
-const path = (pts) => { const c = new THREE.CurvePath(); for (let i = 0; i < pts.length - 1; i++) c.add(new THREE.LineCurve3(pts[i], pts[i + 1])); return c; };
-const paths = {
-  sun: path([sun.position.clone(), roofC]),
-  pvHouse: path([roofC, P(0, B + H - 0.2, D / 2 + 0.4), P(0, B + 1.4, D / 2 + 0.4)]),
-  pvBatt: path([roofC, P(W / 2 + 0.3, B + H - 0.1, 2.2), P(W / 2 + 0.4, B + 1.3, 1.4)]),
-  pvGrid: path([roofC, P(-W / 2 - 0.2, B + H, 2.4), attach, top]),
-  gridHouse: path([top, attach, P(-W / 2 - 0.3, B + 1.4, 2.4)]),
-  gridBatt: path([top, attach, P(-W / 2 - 0.3, B + 0.35, D / 2 + 0.4), P(W / 2 + 0.4, B + 0.35, D / 2 + 0.4), P(W / 2 + 0.4, B + 0.6, 1.4)]),
-  battHouse: path([P(W / 2 + 0.4, B + 1.2, 1.4), P(W / 2 + 0.4, B + 1.2, D / 2 + 0.4), P(1.2, B + 1.2, D / 2 + 0.4)]),
-  gateHouse: path([P(W / 2 + 0.3, B + 2.2, -0.9), P(W / 2 + 0.4, B + 2.2, D / 2 + 0.4), P(1.2, B + 2.2, D / 2 + 0.4)]),
+/* ---------- street and garden (looks 2 and 3) ---------- */
+const ctx = new THREE.Group(); ctx.name = 'street_context'; scene.add(ctx);
+const cbox = (sx, sy, sz, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(sx, sy, sz), m); b.position.set(x, y, z); b.castShadow = b.receiveShadow = true; ctx.add(b); return b; };
+const padM = mat.pave.clone(); padM.map = paveMap.clone(); padM.map.repeat.set(12, 1.2); padM.map.needsUpdate = true;
+const driveM = mat.pave.clone(); driveM.map = paveMap.clone(); driveM.map.repeat.set(4, 5); driveM.map.needsUpdate = true; driveM.color.set(0xb9b2ab);
+cbox(22.5, 0.08, 2, padM, -0.5, 0.04, 9.5);
+cbox(22.5, 0.14, 0.16, mat.kerb, -0.5, 0.07, 10.55);
+cbox(22.5, 0.05, 6, mat.tarmac, -0.5, 0.025, 13.6);
+cbox(4.2, 0.05, 5.2, driveM, 7.1, B + 0.02, 5.9);
+cbox(3.2, 0.1, 0.7, mat.soil, -2.65, B + 0.05, D / 2 + 0.65);
+cbox(3.2, 0.1, 0.7, mat.soil, 2.65, B + 0.05, D / 2 + 0.65);
+[[-11.7, 1, 0.1, 15], [10.7, 1, 0.1, 15]].forEach(([x, , , len]) => cbox(0.08, 1.7, len, mat.timber, x, 0.85, 1));
+cbox(23, 1.7, 0.08, mat.timber, -0.5, 0.85, -6.4);
+const hedge = (x0, x1) => cbox(x1 - x0, 1.1, 0.8, mat.leaf, (x0 + x1) / 2, 0.55, 7.9);
+hedge(-11.4, -1.2); hedge(1.2, 4.6); hedge(9.4, 10.5);
+const blob = (x, y, z, r, c) => { const m = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 2), c || mat.leaf); m.position.set(x, y, z); m.scale.y = 0.85; m.castShadow = m.receiveShadow = true; ctx.add(m); return m; };
+[[-4.2, 0.55, 4.25, 0.42], [-1.4, 0.5, 4.25, 0.36], [1.4, 0.5, 4.25, 0.36], [4.0, 0.55, 4.25, 0.42], [-4.3, 0.5, -0.5, 0.5]].forEach(([x, y, z, r]) => blob(x, y, z, r));
+const tree = (x, z, s) => {
+  const tr = new THREE.Mesh(new THREE.CylinderGeometry(0.16 * s, 0.26 * s, 3 * s, 12), mat.bark); tr.position.set(x, 1.5 * s, z); tr.castShadow = true; ctx.add(tr);
+  [[0, 3.6, 0, 1.7], [0.9, 3.2, 0.3, 1.2], [-0.8, 3.3, -0.4, 1.3], [0.1, 4.5, 0.1, 1.1]].forEach(([dx, dy, dz, r]) => blob(x + dx * s, dy * s, z + dz * s, r * s));
 };
-const dotGeo = new THREE.SphereGeometry(0.11, 16, 8);
+tree(-9.6, -2.4, 1.15); tree(9.4, -3.2, 1.3); tree(-3.5, -5.2, 1.0); tree(10.0, 6.8, 0.8);
+const FL = 70, flowers = new THREE.InstancedMesh(new THREE.SphereGeometry(0.07, 8, 6), new THREE.MeshStandardMaterial({ roughness: 0.7 }), FL);
+const pal = [0xe86a92, 0xf4b942, 0xffffff, 0xb06cd6, 0xff8f6b], dm = new THREE.Object3D();
+for (let i = 0; i < FL; i++) {
+  const side = i % 2 ? 1 : -1;
+  dm.position.set(side * (1.15 + rnd() * 3.0), B + 0.16 + rnd() * 0.12, D / 2 + 0.4 + rnd() * 0.55); dm.updateMatrix();
+  flowers.setMatrixAt(i, dm.matrix); flowers.setColorAt(i, new THREE.Color(pal[Math.floor(rnd() * pal.length)]));
+}
+ctx.add(flowers);
+ctx.visible = false;
+
+/* ---------- sun glow and energy cables (option A1 style) ---------- */
+const glowTex = tex(128, 128, (g, w, hh) => { const r = g.createRadialGradient(w / 2, hh / 2, 0, w / 2, hh / 2, w / 2); r.addColorStop(0, 'rgba(255,250,200,1)'); r.addColorStop(0.25, 'rgba(255,230,140,0.55)'); r.addColorStop(1, 'rgba(255,220,120,0)'); g.fillStyle = r; g.fillRect(0, 0, w, hh); });
+const sunMat = new THREE.SpriteMaterial({ map: glowTex, transparent: true, opacity: 1, depthWrite: false });
+const sun = new THREE.Sprite(sunMat); sun.scale.set(7, 7, 1); sun.position.set(6, 13, 8); scene.add(sun);
+const P = (x, y, z) => new THREE.Vector3(x, y, z);
+const roofY = (z, lift) => B + H + 1.35 + (1.95 - z) * (R / half) + 0.108 + lift;
+const cxR = W / 2 + 0.1, cxL = W / 2 + 0.05, cxB = 4.74, cz = D / 2 + 0.1;
+const eaveLow = B + H - 0.35, zOut = half + 0.12;
+const roofC = P(3.2, roofY(2.2, 0.2), 2.2);
+const wirePts = [top.clone(), attach.clone()];
+/* straight runs joined by small rounded corners, so the tube never kinks or twists */
+const rpath = (raw, r = 0.14) => {
+  const pts = raw.filter((p, i) => i === 0 || p.distanceTo(raw[i - 1]) > 1e-4);
+  const c = new THREE.CurvePath(); let cur = pts[0].clone();
+  for (let i = 1; i < pts.length - 1; i++) {
+    const p = pts[i], da = p.clone().sub(pts[i - 1]), db = pts[i + 1].clone().sub(p);
+    const ra = Math.min(r, da.length() / 2), rb = Math.min(r, db.length() / 2);
+    const s0 = p.clone().sub(da.normalize().multiplyScalar(ra)), e0 = p.clone().add(db.normalize().multiplyScalar(rb));
+    if (cur.distanceTo(s0) > 1e-4) c.add(new THREE.LineCurve3(cur, s0));
+    c.add(new THREE.QuadraticBezierCurve3(s0, p, e0)); cur = e0;
+  }
+  c.add(new THREE.LineCurve3(cur, pts[pts.length - 1])); return c;
+};
+const yb = roofY(3.7, 0.12);
+const paths = {
+  sun: rpath([sun.position.clone(), roofC]),
+  pvHouse: rpath([roofC, P(cxR, roofC.y, 2.2), P(cxR, B + 1.8, 2.2)]),
+  pvBatt: rpath([roofC, P(cxR, roofC.y, 2.2), P(cxR, B + 0.5, 2.2), P(4.92, B + 0.5, 2.2), P(4.92, B + 0.5, 1.35)]),
+  pvGrid: rpath([P(-4.0, roofY(3.2, 0.12), 3.2), top.clone()]),
+  gridHouse: rpath([...wirePts, P(-cxL, attach.y, cz), P(-cxL, B + 1.8, cz)]),
+  gridBatt: rpath([...wirePts, P(-cxL, attach.y, cz), P(-cxL, B + 0.35, cz), P(cxR, B + 0.35, cz), P(cxR, B + 0.35, 2.62)]),
+  battHouse: rpath([P(cxB, B + 1.32, 2.2), P(cxB, B + 1.8, 2.2), P(cxB, B + 1.8, cz), P(cxR, B + 1.8, cz)]),
+  gateHouse: rpath([P(cxR, B + 2.2, -0.9), P(cxR, B + 2.2, cz)]),
+};
+/* invisible wire: no longer drawn (the blue flow stands in for it) but still casts its ground shadow, as the old black wire did */
+{ const a = P(-4.0, roofY(3.2, 0.12), 3.2), b = top.clone();
+  const sm = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
+  const sw = new THREE.Mesh(new THREE.TubeGeometry(new THREE.LineCurve3(a, b), 2, 0.035, 8), sm);
+  sw.name = 'wire_shadow'; sw.castShadow = true; sw.receiveShadow = false; model.add(sw); }
+const FCOL = { sun: 0xffc700, pvHouse: 0xffc700, pvBatt: 0xffc700, pvGrid: 0x19b8c7, gridHouse: 0xff6b5e, gridBatt: 0xff6b5e, battHouse: 0x00c97a, gateHouse: 0x00c97a };
+const dashSrc = (() => { const c = document.createElement('canvas'); c.width = 64; c.height = 4; const g = c.getContext('2d'); g.fillStyle = '#000'; g.fillRect(0, 0, 64, 4); const gr = g.createLinearGradient(0, 0, 26, 0); gr.addColorStop(0, '#000'); gr.addColorStop(0.7, '#fff'); gr.addColorStop(1, '#000'); g.fillStyle = gr; g.fillRect(0, 0, 26, 4); const t = new THREE.CanvasTexture(c); t.wrapS = THREE.RepeatWrapping; return t; })();
 const flows = {};
-for (const k in paths) {
-  const len = paths[k].getLength(), n = Math.max(4, Math.round(len * 1.1));
-  const m = new THREE.MeshBasicMaterial({ color: k.startsWith('grid') ? 0x7c9799 : 0x00c97a, transparent: true, opacity: 0 });
-  const dots = Array.from({ length: n }, () => { const d = new THREE.Mesh(dotGeo, m); scene.add(d); return d; });
-  flows[k] = { curve: paths[k], dots, m, len, on: 0 };
+const mkFlow = (k) => {
+  const len = paths[k].getLength(), segs = Math.max(24, Math.round(len * 8)), col = FCOL[k];
+  const dt = dashSrc.clone(); dt.needsUpdate = true; dt.wrapS = THREE.RepeatWrapping; dt.repeat.set(len / 1.7, 1);
+  const mk = (r, m) => { const mesh = new THREE.Mesh(new THREE.TubeGeometry(paths[k], segs, r, 8, false), m); mesh.renderOrder = 2; mesh.visible = false; scene.add(mesh); return mesh; };
+  const mCore = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0 });
+  const mDash = new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0, alphaMap: dt, depthWrite: false });
+  const mHalo = new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0, depthWrite: false });
+  return { len, dt, mCore, mDash, mHalo, meshes: [mk(0.11, mHalo), mk(0.05, mCore), mk(0.072, mDash)], on: 0, target: 0 };
+};
+for (const k in paths) flows[k] = mkFlow(k);
+/* the yellow cable drops into the first battery, then runs sideways at mid height across every battery that is showing */
+let battN = -1;
+function fitBattFlow(n) {
+  n = Math.max(1, n); if (n === battN) return; battN = n;
+  const zl = 2.2 - (n - 1) * 0.85;
+  paths.pvBatt = rpath([roofC, P(cxR, roofC.y, 2.2), P(cxR, B + 0.5, 2.2), P(4.92, B + 0.5, 2.2), P(4.92, B + 0.5, zl)]);
+  const old = flows.pvBatt, nf = mkFlow('pvBatt');
+  if (old) { old.meshes.forEach((m) => { scene.remove(m); m.geometry.dispose(); }); nf.on = old.on; nf.target = old.target; }
+  flows.pvBatt = nf;
 }
 const hemi = scene.children.find((o) => o.isHemisphereLight), key = stage._key;
 const groundShadow = scene.children.find((o) => o.isMesh && o.material && o.material.isShadowMaterial);
 const SHADOW_OP = groundShadow ? groundShadow.material.opacity : 0.18;
-const MODES = {
-  day:     { bg: '#f4fbfb', key: 2.4, hemi: 1.0, kc: 0xffffff, sun: 1, win: 0 },
-  offpeak: { bg: '#06343a', key: 0.35, hemi: 0.35, kc: 0xa9b8d6, sun: 0, win: 0.25 },
-  peak:    { bg: '#3f6f73', key: 0.9, hemi: 0.6, kc: 0xffc2a6, sun: 0, win: 1.3 },
-  outage:  { bg: '#041f22', key: 0.2, hemi: 0.25, kc: 0x8f9bb3, sun: 0, win: 1.3 },
+ctx.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
+
+/* ---------- looks and scenarios ---------- */
+const LOOKS = {
+  detail: { ctx: false, env: 0.4, exp: 1.05, day: { key: 2.3, hemi: 0.85, kc: 0xffffff, kp: [4, 7, 5], bg: 'linear-gradient(#dcedf3 0%, #f4fbfb 70%)' }, hs: 0xffffff, hg: 0xd8d2c4,
+    cap: '<b>1 · Detailed home.</b> Same scene and camera, but the house itself is far more convincing: mixed brick with a darker base course, slate with real relief, white window frames with bars and glass that reflects the sky, a panelled door with lanterns, bargeboards, chimney pots and a pole with insulators. Cables are now the A1 glowing lights.' },
+  garden: { ctx: true, env: 0.5, exp: 1.05, day: { key: 2.4, hemi: 0.9, kc: 0xfff4e0, kp: [5, 8, 6], bg: 'linear-gradient(#a8d2e8 0%, #d8edf3 52%, #eef7f4 100%)' }, hs: 0xdfeefa, hg: 0x9aa884,
+    cap: '<b>2 · Home in its street.</b> Everything from option 1, plus a real setting: lawn, flower beds and shrubs, boundary hedge and fencing, a driveway, pavement, kerb and road, and trees. Customers see a home like their own, not a model on a tile.' },
+  golden: { ctx: true, env: 0.55, exp: 1.1, day: { key: 3.1, hemi: 0.6, kc: 0xffc78f, kp: [13, 5.5, 9], bg: 'linear-gradient(#f2b987 0%, #fbdcb8 42%, #f6efe0 100%)' }, hs: 0xffe4c4, hg: 0x8a7a5a,
+    cap: '<b>3 · Golden hour.</b> Option 2 lit by a low warm sun: long soft shadows across the lawn, warm light on the brick and a peach sky. The most emotional of the three, and the one that sells the idea of free energy at the end of the day.' },
 };
-let cfg = { panels: 10, batteries: 1, offgrid: false, mode: 'day' };
-let target = {};
+const MODES = {
+  day: null,
+  offpeak: { bg: 'linear-gradient(#031a1e 0%, #06343a 60%, #0d4a50 100%)', key: 0.35, hemi: 0.3, kc: 0xa9b8d6, kp: null, sun: 0, win: 0.5, lamp: 2 },
+  peak: { bg: 'linear-gradient(#1d3b4a 0%, #3f6f73 55%, #8c8a7e 100%)', key: 0.9, hemi: 0.5, kc: 0xffc2a6, kp: null, sun: 0, win: 1.3, lamp: 2.2 },
+  outage: { bg: 'linear-gradient(#020f11 0%, #041f22 70%, #08333a 100%)', key: 0.2, hemi: 0.22, kc: 0x8f9bb3, kp: null, sun: 0, win: 1.3, lamp: 2.2 },
+};
+let cfg = { panels: 10, batteries: 1, offgrid: false, mode: 'day', look: 'detail' }, target = {};
+function setLook(name) {
+  const lk = LOOKS[name]; cfg.look = name;
+  ctx.visible = lk.ctx;
+  plinth.scale.set(lk.ctx ? 1.5 : 1, 1, lk.ctx ? 1.25 : 1);
+  pathM.scale.z = lk.ctx ? 5 / 4.2 : 1; pathM.position.z = lk.ctx ? D / 2 + 2.5 : D / 2 + 2.1;
+  scene.environmentIntensity = lk.env; renderer.toneMappingExposure = lk.exp;
+  hemi.color.set(lk.hs); hemi.groundColor.set(lk.hg);
+  
+  document.querySelectorAll('#looks button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.look === name ? 'true' : 'false'));
+}
 function apply(c) {
   cfg = { ...cfg, ...c };
   panels.forEach((p, i) => (p.visible = i < cfg.panels));
   batts.forEach((b, i) => (b.visible = i < cfg.batteries));
+  fitBattFlow(cfg.batteries);
   offgrid.visible = !!cfg.offgrid;
-  const md = MODES[cfg.mode] || MODES.day, hasPV = cfg.panels > 0, hasB = cfg.batteries > 0;
-  stage.style.background = md.bg;
-  document.body.style.background = md.bg;
+  const lk = LOOKS[cfg.look], md = cfg.mode === 'day' ? { ...lk.day, sun: 1, win: 0, lamp: 0 } : MODES[cfg.mode], hasPV = cfg.panels > 0, hasB = cfg.batteries > 0;
+  stage.style.background = md.bg; document.body.style.background = md.bg;
   const on = {};
-  if (cfg.mode === 'day') { if (hasPV) { on.sun = 1; on.pvHouse = 1; if (hasB) on.pvBatt = 1; on.pvGrid = 1; } else on.gridHouse = 1; }
+  if (cfg.mode === 'day') { if (hasPV) { on.sun = 1; if (hasB) on.pvBatt = 1; else on.pvHouse = 1; on.pvGrid = 1; } else on.gridHouse = 1; }
   if (cfg.mode === 'offpeak') { if (hasB) on.gridBatt = 1; else on.gridHouse = 1; }
   if (cfg.mode === 'peak') { if (hasB) on.battHouse = 1; else on.gridHouse = 1; }
   const powered = cfg.mode !== 'outage' || (cfg.offgrid && hasB);
   if (cfg.mode === 'outage' && powered) { on.battHouse = 1; on.gateHouse = 1; }
   for (const k in flows) flows[k].target = on[k] ? 1 : 0;
-  mat.wire.color.set(cfg.mode === 'outage' ? 0xff8f85 : 0x06343a);
   mat.led.emissiveIntensity = hasB ? (cfg.mode === 'peak' || cfg.mode === 'outage' ? 1.4 : 0.6) : 0;
-  target = { key: md.key, hemi: md.hemi, kc: new THREE.Color(md.kc), sun: md.sun, win: powered ? md.win : 0, shadow: cfg.mode === 'day' ? 1 : 0 };
+  key.position.set(...(md.kp || lk.day.kp));
+  target = { key: md.key, hemi: md.hemi, kc: new THREE.Color(md.kc), sun: md.sun, win: powered ? md.win : 0, lamp: powered ? md.lamp : 0, shadow: cfg.mode === 'day' ? 1 : 0 };
   if (cfg.mode === 'day') key.castShadow = true;
+  document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === cfg.mode ? 'true' : 'false'));
 }
-apply({});
+setLook('detail'); apply({});
+document.querySelectorAll('#looks button').forEach((b) => b.addEventListener('click', () => { auto = false; setLook(b.dataset.look); apply({}); }));
+document.querySelectorAll('#modes button').forEach((b) => b.addEventListener('click', () => { auto = false; apply({ mode: b.dataset.m }); }));
+let auto = false;
 addEventListener('message', (e) => { if (e.data && e.data.type === 's2e-config') apply(e.data.config); });
-const p = new URLSearchParams(location.search);
-if (p.has('panels')) apply({ panels: +p.get('panels'), batteries: +(p.get('batteries') || 0), offgrid: p.get('offgrid') === '1', mode: p.get('mode') || 'day' });
-const t0 = performance.now();
+const qp = new URLSearchParams(location.search);
+if (qp.has('panels')) apply({ panels: +qp.get('panels'), batteries: +(qp.get('batteries') || 0), offgrid: qp.get('offgrid') === '1', mode: qp.get('mode') || 'day' });
+
+const t0 = performance.now(); let tp = 0;
 (function tick() {
-  const t = (performance.now() - t0) / 1000, k = 0.06;
+  const t = (performance.now() - t0) / 1000, dt = Math.min(0.1, t - tp), k = 0.06; tp = t;
   key.intensity += (target.key - key.intensity) * k;
   hemi.intensity += (target.hemi - hemi.intensity) * k;
   key.color.lerp(target.kc, k);
   sunMat.opacity += (target.sun - sunMat.opacity) * k; sun.visible = sunMat.opacity > 0.02;
   mat.win.emissiveIntensity += (target.win - mat.win.emissiveIntensity) * k;
+  mat.lamp.emissiveIntensity += (target.lamp - mat.lamp.emissiveIntensity) * k;
   if (groundShadow) groundShadow.material.opacity += (target.shadow * SHADOW_OP - groundShadow.material.opacity) * k;
   if (!target.shadow && key.castShadow && (!groundShadow || groundShadow.material.opacity < 0.01)) key.castShadow = false;
   for (const f of Object.values(flows)) {
     f.on += (f.target - f.on) * 0.08;
-    f.m.opacity = f.on;
-    const n = f.dots.length;
-    f.dots.forEach((d, i) => { d.visible = f.on > 0.02; if (d.visible) d.position.copy(f.curve.getPointAt(((t * 1.6) / f.len + i / n) % 1)); });
+    const v = f.on > 0.02;
+    f.meshes.forEach((m) => (m.visible = v));
+    if (v) { f.mCore.opacity = f.on * 0.92; f.mDash.opacity = f.on; f.mHalo.opacity = f.on * 0.16; f.dt.offset.x -= dt * 0.55; }
   }
   requestAnimationFrame(tick);
 })();
