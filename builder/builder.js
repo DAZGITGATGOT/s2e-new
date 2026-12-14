@@ -12,7 +12,7 @@
     { id: 'offpeak', time: '00:30–05:30' }, { id: 'outage', time: 'Any time' }
   ];
   var S = { bill: 1800, panels: 10, batt: 1, offgrid: true, roof: 'S', ev: false, ev2: false, hp: false, show74: false,
-    lockPanels: false, panelLimit: null, optimised: false, mode: 'day', playing: true };
+    lockPanels: false, panelLimit: null, optimised: false, mode: 'day', playing: true, tab: 0 };
   var viewerReady = false, timer = null;
 
   function post() {
@@ -168,7 +168,7 @@
       var kids = $$('span,div,p', cap).filter(function (e) { return !e.children.length; });
       if (kids[0]) kids[0].textContent = cur.time; if (kids[1]) kids[1].textContent = captions[S.mode];
     }
-    renderChart(c); renderModes(); post();
+    renderChart(c); renderModes(); renderTabs(c); post();
   }
 
   // ---- modes + auto-advance
@@ -216,6 +216,66 @@
   var st = document.createElement('style');
   st.textContent = '.bdx-modes{position:relative}.bdx-mode-slider{position:absolute;left:0;top:0;width:0;height:0;border-radius:14px;background:#06343a;pointer-events:none;z-index:0;transition:transform .5s cubic-bezier(.3,.7,.2,1),width .5s cubic-bezier(.3,.7,.2,1),height .5s cubic-bezier(.3,.7,.2,1)}.bdx-mode{z-index:1;transition:color .3s!important}.bdx-mode.bdx-mode-on{background-color:transparent!important}@media (prefers-reduced-motion:reduce){.bdx-mode-slider{transition:none!important}}[data-bd],.bdx-mode,.bdx-seg-b,.bdx-seg-b-1,.bdx-step-b,.bdx-play,.bdx-bar74{-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent}@keyframes bdxProg{from{transform:scaleX(0)}to{transform:scaleX(1)}}@media (prefers-reduced-motion:reduce){.bdx-prog{animation:none!important}}';
   document.head.appendChild(st);
+
+  // ---- chart tabs (bills vs savings / year by year / milestones)
+  var tabAlt = null, tabSlider = null, tabReady = false, lastCalc = null;
+  var tcss = document.createElement('style');
+  tcss.textContent = '.bdx-seg[data-bd=chart]{display:inline-flex!important;width:auto!important;max-width:100%;position:relative;overflow-x:auto;scrollbar-width:none}.bdx-seg[data-bd=chart]::-webkit-scrollbar{display:none}.bdx-seg[data-bd=chart] .bdx-thumb{display:none!important}.bdx-seg[data-bd=chart] .bdx-seg-b{position:relative;z-index:1;flex:none!important;width:auto!important;padding:10px 20px!important;white-space:nowrap;cursor:pointer;background:transparent!important;transition:color .3s}.bdx-seg[data-bd=chart] .bdx-seg-b.bdx-seg-on{color:#eafd52!important}.bdx-tab-slider{position:absolute;left:0;top:0;border-radius:999px;background:#06343a;pointer-events:none;z-index:0;transition:transform .5s cubic-bezier(.3,.7,.2,1),width .5s cubic-bezier(.3,.7,.2,1)}.bdx-alt{display:none}.bdx-tw{max-height:380px;overflow:auto;border-radius:20px;border:1px solid rgba(6,52,58,.1);background:#fff}.bdx-tb{width:100%;border-collapse:collapse;font-size:14px;color:#06343a}.bdx-tb th,.bdx-tb td{padding:12px 16px;text-align:right;white-space:nowrap}.bdx-tb th:first-child{text-align:left}.bdx-tb thead th{position:sticky;top:0;z-index:1;background:#f4fbfb;font-size:12px;letter-spacing:.06em;text-transform:uppercase;color:#03565c}.bdx-tb tbody tr{border-top:1px solid rgba(6,52,58,.08)}.bdx-tb tbody th{font-weight:800}.bdx-tb .bdx-hit{background:rgba(234,253,82,.35)}.bdx-pill{margin-left:10px;padding:3px 10px;border-radius:999px;background:#06343a;color:#eafd52;font-size:11px;font-weight:800;letter-spacing:.04em;text-transform:uppercase}.bdx-neg{color:#9a2b1f}.bdx-alt-n{margin:12px 4px 0;font-size:12.5px;line-height:1.5;color:rgba(6,52,58,.7)}.bdx-ms{list-style:none;margin:0;padding:0;display:grid;gap:12px}.bdx-ms li{display:flex;gap:16px;align-items:center;padding:18px 22px;border-radius:22px;background:#fff;border:1px solid rgba(6,52,58,.1)}.bdx-ms-y{flex:none;min-width:88px;text-align:center;padding:8px 14px;border-radius:999px;background:#06343a;color:#eafd52;font-weight:800;font-size:13px}.bdx-ms b{display:block;font-size:17px;letter-spacing:-.01em;color:#06343a}.bdx-ms .bdx-ms-s{display:block;font-size:13.5px;line-height:1.45;color:rgba(6,52,58,.72);margin-top:2px}@media (prefers-reduced-motion:reduce){.bdx-tab-slider{transition:none!important}}';
+  document.head.appendChild(tcss);
+  function chartTabs() { var g = $('[data-bd=chart]'); return g ? $$('.bdx-seg-b', g) : []; }
+  function moveTabSlider(instant) {
+    var grp = $('[data-bd=chart]'), cur = grp && $('.bdx-seg-on', grp); if (!grp || !cur) return;
+    if (!tabSlider) { tabSlider = document.createElement('div'); tabSlider.className = 'bdx-tab-slider'; tabSlider.setAttribute('aria-hidden', 'true'); grp.insertBefore(tabSlider, grp.firstChild); }
+    var w = cur.offsetWidth; if (!w) return;
+    if (instant || !tabReady) tabSlider.style.transition = 'none';
+    tabSlider.style.width = w + 'px'; tabSlider.style.height = cur.offsetHeight + 'px';
+    tabSlider.style.transform = 'translate(' + cur.offsetLeft + 'px,' + cur.offsetTop + 'px)';
+    if (!tabReady) { void tabSlider.offsetWidth; requestAnimationFrame(function () { tabSlider.style.transition = ''; tabReady = true; }); }
+    else if (instant) { void tabSlider.offsetWidth; tabSlider.style.transition = ''; }
+  }
+  function money(n) { return n < 0 ? '−' + gbp(-n) : gbp(n); }
+  function yearsHtml(c) {
+    var pay = c.cost && c.payback ? Math.ceil(c.payback) : 0;
+    var rows = c.years.map(function (y) {
+      var net = y.cum - y.outlay, mark = pay && y.y === pay;
+      return '<tr' + (mark ? ' class="bdx-hit"' : '') + '><th scope="row">Year ' + y.y + (mark ? '<span class="bdx-pill">Breaks even</span>' : '') + '</th><td>' + gbp(y.yearSave) + '</td><td>' + gbp(y.cum) + '</td><td' + (net < 0 ? ' class="bdx-neg"' : '') + '>' + money(net) + '</td></tr>';
+    }).join('');
+    return '<div class="bdx-tw" tabindex="0"><table class="bdx-tb"><thead><tr><th>Year</th><th>Saved that year</th><th>Total saved</th><th>Net of system cost</th></tr></thead><tbody>' + rows + '</tbody></table></div><p class="bdx-alt-n">Illustrative estimate. Net of system cost is the total saved minus what you paid' + (c.replace ? ', including a battery replacement in year 12' : '') + '.</p>';
+  }
+  function milesHtml(c) {
+    var Y = c.years, it = [];
+    it.push([1, gbp(Y[0].yearSave) + ' saved', 'Your estimated saving in the first year.']);
+    if (c.cost) {
+      if (c.payback) it.push([Math.ceil(c.payback), 'Savings cover the system cost', gbp(c.cost) + ' paid back from your savings.']);
+      else it.push([20, 'Not paid back within 20 years', 'On these settings the savings do not reach ' + gbp(c.cost) + '.']);
+    }
+    var n10 = Y[9].cum - Y[9].outlay;
+    it.push([10, n10 >= 0 ? money(n10) + ' ahead' : money(-n10) + ' still to recover', 'Total saved so far, minus the system cost.']);
+    if (c.replace) it.push([12, 'Battery replacement', gbp(c.replace) + ' allowed for in the figures.']);
+    it.push([20, c.cost ? gbp(c.net20) + ' net return' : gbp(c.total20) + ' saved', c.cost ? gbp(c.total20) + ' saved in total, minus the system cost' + (c.replace ? ' and battery replacement' : '') + '.' : 'Total saved over 20 years.']);
+    it.sort(function (a, b) { return a[0] - b[0]; });
+    return '<ol class="bdx-ms">' + it.map(function (m) { return '<li><span class="bdx-ms-y">Year ' + m[0] + '</span><div><b>' + m[1] + '</b><span class="bdx-ms-s">' + m[2] + '</span></div></li>'; }).join('') + '</ol><p class="bdx-alt-n">Illustrative estimate based on the assumptions below.</p>';
+  }
+  function renderTabs(c) {
+    var grp = $('[data-bd=chart]'), cw = $('.bdx-chartwrap'); if (!grp || !cw) return;
+    if (c) lastCalc = c; if (!lastCalc) return;
+    var tabs = chartTabs(), cur = S.tab || 0;
+    grp.setAttribute('role', 'tablist');
+    tabs.forEach(function (b, i) { b.classList.toggle('bdx-seg-on', i === cur); b.setAttribute('role', 'tab'); b.setAttribute('tabindex', '0'); b.setAttribute('aria-selected', i === cur ? 'true' : 'false'); });
+    if (!tabAlt) { tabAlt = document.createElement('div'); tabAlt.className = 'bdx-alt'; tabAlt.setAttribute('role', 'tabpanel'); cw.parentNode.insertBefore(tabAlt, cw.nextSibling); }
+    if (cur) {
+      if (cw.style.display !== 'none') tabAlt.style.minHeight = cw.offsetHeight + 'px';
+      cw.style.display = 'none'; tabAlt.style.display = 'block';
+      var h = cur === 1 ? yearsHtml(lastCalc) : milesHtml(lastCalc);
+      if (tabAlt.__h !== h) { var tw = $('.bdx-tw', tabAlt), st = tw ? tw.scrollTop : 0; tabAlt.innerHTML = h; tabAlt.__h = h; tw = $('.bdx-tw', tabAlt); if (tw) tw.scrollTop = st; }
+    } else { cw.style.display = ''; tabAlt.style.display = 'none'; }
+    moveTabSlider(false);
+  }
+  function pickTab(b) { var i = chartTabs().indexOf(b); if (i < 0 || i === (S.tab || 0)) return; S.tab = i; renderTabs(); }
+  document.addEventListener('click', function (e) { var b = e.target.closest && e.target.closest('[data-bd=chart] .bdx-seg-b'); if (b) pickTab(b); });
+  document.addEventListener('keydown', function (e) { if (e.key !== 'Enter' && e.key !== ' ') return; var b = e.target.closest && e.target.closest('[data-bd=chart] .bdx-seg-b'); if (b) { e.preventDefault(); pickTab(b); } });
+  addEventListener('resize', function () { moveTabSlider(true); });
+  addEventListener('load', function () { moveTabSlider(true); });
 
   // ---- events (delegated)
   document.addEventListener('click', function (e) {
