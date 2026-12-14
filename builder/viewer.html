@@ -113,7 +113,7 @@ const mat = {
   battDark: M('battery_panel', 0x1d2326, { roughness: 0.4 }),
   led: M('battery_led', 0x00e68a, { emissive: 0x00e68a, emissiveIntensity: 0.6 }),
   box: M('offgrid_box', 0x03636a, { roughness: 0.5 }),
-  win: PM('window_glass', 0x1b2731, { roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xffd39a, emissiveIntensity: 0 }),
+  win: PM('window_glass', 0xaed9e8, { roughness: 0.06, metalness: 0, clearcoat: 1, clearcoatRoughness: 0.03, emissive: 0xffd39a, emissiveIntensity: 0 }),
   door: PM('door', 0x06343a, { roughness: 0.35, clearcoat: 0.6 }),
   brass: M('brass', 0xc9a24b, { roughness: 0.3, metalness: 0.7 }),
   lamp: M('lantern_glass', 0xf4e8cf, { emissive: 0xffd39a, emissiveIntensity: 0 }),
@@ -377,7 +377,7 @@ function apply(c) {
   for (const k in flows) flows[k].target = on[k] ? 1 : 0;
   mat.led.emissiveIntensity = hasB ? (cfg.mode === 'peak' || cfg.mode === 'outage' ? 1.4 : 0.6) : 0;
   key.position.set(...(md.kp || lk.day.kp));
-  target = { key: md.key, hemi: md.hemi, kc: new THREE.Color(md.kc), sun: md.sun, win: powered ? md.win : 0, lamp: powered ? md.lamp : 0, shadow: cfg.mode === 'day' ? 1 : 0 };
+  target = { key: md.key, hemi: md.hemi, kc: new THREE.Color(md.kc), sun: md.sun, win: powered ? md.win : 0, lamp: powered ? md.lamp : 0, shadow: cfg.mode === 'day' ? 1 : 0, winc: new THREE.Color(cfg.mode === 'day' ? 0xaed9e8 : 0x2a3a46) };
   if (cfg.mode === 'day') key.castShadow = true;
   document.querySelectorAll('#modes button').forEach((b) => b.setAttribute('aria-pressed', b.dataset.m === cfg.mode ? 'true' : 'false'));
 }
@@ -397,6 +397,7 @@ const t0 = performance.now(); let tp = 0;
   key.color.lerp(target.kc, k);
   sunMat.opacity += (target.sun - sunMat.opacity) * k; sun.visible = sunMat.opacity > 0.02;
   mat.win.emissiveIntensity += (target.win - mat.win.emissiveIntensity) * k;
+  mat.win.color.lerp(target.winc, k);
   mat.lamp.emissiveIntensity += (target.lamp - mat.lamp.emissiveIntensity) * k;
   if (groundShadow) groundShadow.material.opacity += (target.shadow * SHADOW_OP - groundShadow.material.opacity) * k;
   if (!target.shadow && key.castShadow && (!groundShadow || groundShadow.material.opacity < 0.01)) key.castShadow = false;
