@@ -105,6 +105,7 @@ const mat = {
   gable: M('brick_gable', 0xffffff, { map: brickGable, bumpMap: brickBump, bumpScale: 1.6, roughness: 0.95 }),
   roof: M('roof_slate', 0xffffff, { map: slateMap, bumpMap: slateBump, bumpScale: 2.2, roughness: 0.82 }),
   trim: M('trim', 0xf3f2ef, { roughness: 0.45 }),
+  fascia: M('fascia', 0x15191c, { roughness: 0.5 }),
   sill: M('stone_sill', 0xe4e0da, { roughness: 0.7 }),
   gutter: M('gutter', 0x24221f, { roughness: 0.45 }),
   cell: PM('pv_cell', 0xffffff, { map: cellMap, roughness: 0.28, metalness: 0.3, clearcoat: 0.9, clearcoatRoughness: 0.12 }),
@@ -146,8 +147,8 @@ const half = D / 2 + OV, L = Math.hypot(half, R), a = Math.atan2(R, half);
 const front = box('roof_front', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, half / 2); front.rotation.x = a;
 const back = box('roof_back', W + 0.6, 0.18, L, mat.roof, 0, B + H + R / 2 + 0.05, -half / 2); back.rotation.x = -a;
 [-1, 1].forEach((s, i) => {
-  const bf = box('bargeboard_f' + i, 0.09, 0.26, L + 0.06, mat.trim, s * (W / 2 + 0.3), B + H + R / 2 + 0.05, half / 2); bf.rotation.x = a;
-  const bb = box('bargeboard_b' + i, 0.09, 0.26, L + 0.06, mat.trim, s * (W / 2 + 0.3), B + H + R / 2 + 0.05, -half / 2); bb.rotation.x = -a;
+  const bf = box('bargeboard_f' + i, 0.09, 0.26, L + 0.06, mat.fascia, s * (W / 2 + 0.3), B + H + R / 2 + 0.05, half / 2); bf.rotation.x = a;
+  const bb = box('bargeboard_b' + i, 0.09, 0.26, L + 0.06, mat.fascia, s * (W / 2 + 0.3), B + H + R / 2 + 0.05, -half / 2); bb.rotation.x = -a;
 });
 box('ridge', W + 0.7, 0.16, 0.3, mat.sill, 0, B + H + R + 0.1, 0);
 box('chimney', 0.8, 1.6, 0.8, mat.gable, -2.6, B + H + R, -1.4);
@@ -155,7 +156,7 @@ box('chimney_cap', 0.95, 0.12, 0.95, mat.sill, -2.6, B + H + R + 0.86, -1.4);
 [-0.18, 0.18].forEach((dx, i) => { const p = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.14, 0.5, 16), mat.pot); p.name = 'chimney_pot_' + i; p.position.set(-2.6 + dx, B + H + R + 1.15, -1.4); model.add(p); });
 box('gutter_front', W + 0.6, 0.14, 0.16, mat.gutter, 0, B + H - 0.02, D / 2 + OV - 0.05);
 box('gutter_back', W + 0.6, 0.14, 0.16, mat.gutter, 0, B + H - 0.02, -D / 2 - OV + 0.05);
-box('fascia_front', W + 0.6, 0.2, 0.05, mat.trim, 0, B + H + 0.1, D / 2 + OV);
+box('fascia_front', W + 0.6, 0.2, 0.05, mat.fascia, 0, B + H + 0.1, D / 2 + OV);
 box('downpipe', 0.1, H, 0.1, mat.gutter, W / 2 - 0.15, B + H / 2, D / 2 + 0.08);
 box('hopper', 0.22, 0.2, 0.2, mat.gutter, W / 2 - 0.15, B + H - 0.1, D / 2 + 0.1);
 const pathM = box('path', 1.6, 0.02, 4.2, mat.pave, 0, B + 0.01, D / 2 + 2.1);
