@@ -13,6 +13,24 @@
         l: 'Generate power on site by day. Charge the battery at night on cheap off-peak rates. Store it to cover your peak demand, and keep key equipment running when the grid goes down.'
       }
     };
+    var timer = null, reduce = false, shown = 'homes';
+    try { reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) {}
+    [h, lede].forEach(function (el) { el.style.transition = 'opacity .22s ease, transform .22s ease'; el.style.willChange = 'opacity, transform'; });
+    function swap(mode) {
+      if (mode === shown && !timer) return;
+      shown = mode;
+      function put() { h.textContent = copy[mode].h; lede.textContent = copy[mode].l; }
+      if (reduce || !h.getAnimations) { put(); return; }
+      clearTimeout(timer);
+      [h, lede].forEach(function (el) { el.style.opacity = '0'; el.style.transform = 'translateY(6px)'; });
+      timer = setTimeout(function () {
+        timer = null;
+        put();
+        requestAnimationFrame(function () {
+          [h, lede].forEach(function (el) { el.style.opacity = '1'; el.style.transform = 'none'; });
+        });
+      }, 230);
+    }
     function set(mode, push) {
       if (!copy[mode]) mode = 'homes';
       tabs.forEach(function (t) {
@@ -20,8 +38,7 @@
         t.className = on ? 'bdx-tg-on' : 'bdx-tg-b';
         t.setAttribute('aria-selected', on ? 'true' : 'false');
       });
-      h.textContent = copy[mode].h;
-      lede.textContent = copy[mode].l;
+      swap(mode);
       document.documentElement.setAttribute('data-bd-audience', mode);
       if (push) {
         try {
