@@ -9,8 +9,8 @@
     var copy = {
       homes: { h: h.textContent, l: lede.textContent },
       business: {
-        h: 'Power your business with solar and storage. Take control of your energy costs.',
-        l: 'Generate power on site by day. Store it to cover your peak demand and keep key equipment running when the grid goes down.'
+        h: 'Power your business with solar and storage. Take control.',
+        l: 'Generate power on site by day. Charge the battery at night on cheap off-peak rates. Store it to cover your peak demand, and keep key equipment running when the grid goes down.'
       }
     };
     function set(mode, push) {
