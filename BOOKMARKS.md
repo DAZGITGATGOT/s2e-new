@@ -9,5 +9,5 @@ State when saved:
 
 To revert the Business calculator to this bookmark:
 1. In Webflow, set the page script `s2e_business_calc` back to version 1.3.3 (all earlier versions stay registered, so any version can be re-applied).
-2. In git: `git checkout bookmark-2026-12-16-v133 -- business/` (or `git reset --hard bookmark-2026-12-16-v133`).
+2. In git: `git checkout origin/bookmark-2026-12-16-v133 -- business/` (the bookmark is a branch, frozen at the v133 commit).
 3. Publish to staging.
